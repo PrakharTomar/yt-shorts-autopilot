@@ -347,6 +347,25 @@
           }
         }
       }
+      // 2b. something semi-transparent / gradient is painted ON TOP of this text (a "dimming band")
+      if (!(el instanceof SVGTextElement) && w > 20) {
+        const cx = (tr.left + tr.right) / 2, cy = (tr.top + tr.bottom) / 2;
+        if (cx >= 0 && cx <= 1080 && cy >= 0 && cy <= 1920) {
+          const stack = document.elementsFromPoint(cx, cy);
+          const mine = stack.indexOf(el);
+          for (let i = 0; i < mine; i++) {
+            const o = stack[i];
+            if (o === el || el.contains(o) || o.contains(el) || !scene.contains(o)) continue;
+            const cs = getComputedStyle(o);
+            const paints = alpha(cs.backgroundColor) > 0.04 || cs.backgroundImage !== "none";
+            const ob = o.getBoundingClientRect();
+            if (paints && !o.textContent.trim() && ob.width * ob.height > 150000 && visible(o)) {
+              out.push({ key: "cover:" + label(el) + text, msg: `text "${text}" (${label(el)}) is covered/dimmed by ${label(o)} painted on top of it (fix z-index: backgrounds and ground layers must sit BEHIND content)` });
+              break;
+            }
+          }
+        }
+      }
       // 3. collides with the captions
       if (capRect && w > 20) {
         const ix = Math.min(tr.right, capRect.right) - Math.max(tr.left, capRect.left);

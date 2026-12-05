@@ -2,9 +2,9 @@ name: Daily YouTube Short Autopilot
 
 on:
   schedule:
-    # 13:07 UTC = 6:37 PM IST, evening in India and morning on the US East Coast.
+    # 20:30 UTC = 2:00 AM IST: quiet hours, so it does not compete with daytime Claude usage.
     # (Off the hour on purpose: GitHub delays jobs scheduled exactly on :00.)
-    - cron: '7 13 * * *'
+    - cron: '30 20 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

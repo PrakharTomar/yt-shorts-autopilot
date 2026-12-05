@@ -19,6 +19,11 @@ Already covered (never repeat these topics or close variants):
 What has worked so far on this channel:
 {insights}
 
+Every day must teach something genuinely NEW and USEFUL to a viewer: a fact, a trick or a mental model they can
+use in real life, correct and checkable, not clickbait or filler. Pick a different subject area from the last
+three videos (rotate across psychology, money, business stories, science, health habits, technology, history,
+everyday life hacks) while staying true to the niche.
+
 Use web search to find 3 candidate topics that fit the niche and the format. Prefer:
 - a specific, concrete hook (a number, a named company, a famous experiment, an everyday object)
 - something people encounter in daily life, so the payoff feels personal
@@ -112,6 +117,14 @@ and a <script> tag. It is injected inside <div id="scene"> (1080x1920 px) on a p
   generously and call kit.fit(el, maxWidth, maxHeight, {{nowrap:true}}) on it. Count the characters: long words at
   200px do not fit in 900px. Nothing may touch the screen edge (keep 60px margins). Automatic layout checks will
   report any text sticking out of its box, cut off by the screen edge, or overlapping the captions.
+- LAYERS: build in three explicit layers with z-index: background/ground/decor (z-index 0-2), content (cards, text,
+  numbers: z-index 10+), effects. Nothing semi-transparent, gradient or tinted (fog, ground, road, horizon, glow bands)
+  may ever sit on top of content, it makes a dim stripe across the video. Put ground/horizon/road shapes BEHIND
+  the cards, keep them out of the area that cards occupy, and use position:absolute with explicit z-index everywhere.
+- COLOUR AND LIFE: use 3-4 saturated palette colours plus bright accents, not one dark tone. Give every beat colour
+  contrast (bright cards/shapes on a deep background), animated gradients or drifting shapes behind everything,
+  emoji or built characters that react (bounce, wobble, blink), and varied transitions (wipes, zooms, flips).
+  The video should feel energetic and playful, never static slides.
 - Frame 0 must already show a striking, readable image that matches the hook. Never start on black or empty.
 - Something meaningful moves or changes at least every 1.5 seconds; each beat should look different.
 - Add sound effects with sfx(type, time) on major hits (8-20 total): whoosh/swipe for transitions, pop for
