@@ -7,7 +7,23 @@
       "topic": "The Decoy Effect in Popcorn Pricing",
       "category": "business",
       "seo_title": "The Movie Theater Popcorn Trap #Shorts",
-      "reason_chosen": "It exposes a manipulative everyday pricing trick that instantly makes viewers question every buying decision they ever made."
+      "reason_chosen": "It exposes a manipulative everyday pricing trick that instantly makes viewers question every buying decision they ever made.",
+      "stats": {
+        "viewCount": "0",
+        "likeCount": "0",
+        "dislikeCount": "0",
+        "favoriteCount": "0",
+        "commentCount": "0"
+      },
+      "top_comments": []
+    },
+    {
+      "date": "2026-12-05",
+      "video_id": "thK7m8_Oq20",
+      "topic": "The IKEA Paradox and the Endowment Effect",
+      "category": "psychology",
+      "seo_title": "The Psychological Trap Behind IKEA #Shorts",
+      "reason_chosen": "It explains why we irrationally overvalue things we build ourselves, making every viewer immediately reflect on their own furniture assembly frustrations."
     }
   ]
 }
