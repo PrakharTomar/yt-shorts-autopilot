@@ -67,7 +67,13 @@ def whisper_words(audio: Path) -> list[dict]:
         return []
     try:
         model = WhisperModel(os.environ.get("WHISPER_MODEL", "base.en"), device="cpu", compute_type="int8")
-        segments, _ = model.transcribe(str(audio), language="en", word_timestamps=True, beam_size=1,
+        # Decode with ffmpeg ourselves: faster-whisper's own decoder breaks on some PyAV versions.
+        import subprocess
+        import numpy as np
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(audio), "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                             capture_output=True, check=True).stdout
+        samples = np.frombuffer(raw, dtype=np.float32)
+        segments, _ = model.transcribe(samples, language="en", word_timestamps=True, beam_size=1,
                                        vad_filter=False, condition_on_previous_text=False)
         out = []
         for seg in segments:
