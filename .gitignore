@@ -1,5 +1,7 @@
 client_secrets.json
+client_secret*.json
 token.json
 output/
 __pycache__/
+node_modules/
 .env

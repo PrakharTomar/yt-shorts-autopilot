@@ -1,4 +1,5 @@
 {
+  "channel": "ByteShift Media",
   "niche": "3D animated storytelling, dark psychology facts, cognitive biases, and fascinating business stories in 45 seconds",
   "videos": [
     {
@@ -15,7 +16,14 @@
         "favoriteCount": "0",
         "commentCount": "0"
       },
-      "top_comments": []
+      "top_comments": [],
+      "metrics": {
+        "views": 0,
+        "likes": 0,
+        "comments": 0
+      },
+      "privacy": "unlisted",
+      "metrics_updated": "2026-12-05"
     },
     {
       "date": "2026-12-05",
@@ -23,7 +31,14 @@
       "topic": "The IKEA Paradox and the Endowment Effect",
       "category": "psychology",
       "seo_title": "The Psychological Trap Behind IKEA #Shorts",
-      "reason_chosen": "It explains why we irrationally overvalue things we build ourselves, making every viewer immediately reflect on their own furniture assembly frustrations."
+      "reason_chosen": "It explains why we irrationally overvalue things we build ourselves, making every viewer immediately reflect on their own furniture assembly frustrations.",
+      "metrics": {
+        "views": 0,
+        "likes": 0,
+        "comments": 0
+      },
+      "privacy": "unlisted",
+      "metrics_updated": "2026-12-05"
     }
   ]
 }
