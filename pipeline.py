@@ -128,7 +128,12 @@ Task:
 }}
 Ensure "scenes" has exactly 5 items.
 """
-    models_to_try = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-2.5-flash"]
+    models_to_try = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash",
+        "gemini-3-flash",
+    ]
     last_err = None
 
     for model_name in models_to_try:
@@ -165,7 +170,7 @@ def create_fallback_3d_card(path, scene_idx):
 
 def generate_scene_images(client, scenes):
     image_paths = []
-    image_models = ["gemini-3.1-flash-lite-image", "gemini-2.5-flash-image"]
+    image_models = ["gemini-3.1-flash-lite-image", "gemini-3-flash-image", "gemini-2.5-flash-image"]
 
     for idx, scene in enumerate(scenes[:5]):
         out_img = os.path.join(OUT_DIR, f"scene_{idx}.png")
