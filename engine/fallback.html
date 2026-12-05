@@ -1,0 +1,49 @@
+<!-- Generic kinetic-typography scene used only if Claude's scene fails twice.
+     It works for any script: each sentence gets its strongest word as a giant animated title. -->
+<style>
+  #fbBg{position:absolute;inset:0}
+  #fbCanvas{position:absolute;inset:0}
+  .fbWord{position:absolute;left:60px;width:960px;top:420px;text-align:center;font:400 210px/1 'Anton';
+    letter-spacing:4px;text-transform:uppercase;opacity:0}
+  .fbBar{position:absolute;left:50%;top:760px;width:0;height:16px;margin-left:-180px;border-radius:10px}
+</style>
+<div id="fbBg"></div>
+<canvas id="fbCanvas" width="1080" height="1920"></canvas>
+<div id="fbCam" style="position:absolute;inset:0"></div>
+<script>
+  document.getElementById("fbBg").style.background =
+    `radial-gradient(ellipse 90% 70% at 50% 35%, ${PALETTE.bg2 || PALETTE.primary + "33"} 0%, ${PALETTE.bg} 70%)`;
+  const ctx = document.getElementById("fbCanvas").getContext("2d");
+  const R = rand(7);
+  const blobs = Array.from({length: 7}, () => ({x: R()*1080, y: R()*1300, r: 120 + R()*260, s: 0.2 + R()*0.5, p: R()*6}));
+  onFrame(t => {
+    ctx.clearRect(0, 0, 1080, 1920);
+    blobs.forEach((b, i) => {
+      const g = ctx.createRadialGradient(b.x + Math.sin(t*b.s + b.p)*80, b.y + Math.cos(t*b.s + b.p)*60, 0,
+                                         b.x, b.y, b.r);
+      g.addColorStop(0, (i % 2 ? PALETTE.primary : PALETTE.accent) + "40");
+      g.addColorStop(1, "transparent");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920);
+    });
+  });
+  const cam = document.getElementById("fbCam");
+  tl.fromTo(cam, {scale: 1}, {scale: 1.1, duration: DURATION, ease: "none"}, 0);
+  const stop = new Set("the a an and or but so to of in on at is are was were it its it's that this for with you your i be as by from they them their we our what when how why who just".split(" "));
+  SENTENCES.forEach((s, k) => {
+    const words = WORDS.slice(s.first, s.last + 1);
+    const best = words.filter(w => !stop.has(w.text.toLowerCase().replace(/[^a-z']/g, "")))
+                      .sort((a, b) => b.text.replace(/[^\w$%]/g, "").length - a.text.replace(/[^\w$%]/g, "").length)[0] || words[0];
+    const el = kit.el("div", {cls: "fbWord", text: best.text.replace(/[.,!?;:"]/g, ""), parent: cam,
+      style: {color: k % 2 ? PALETTE.accent : PALETTE.text, textShadow: `0 16px 0 ${PALETTE.primary}`}});
+    if (el.textContent.length > 9) el.style.fontSize = Math.max(110, 1900 / el.textContent.length) + "px";
+    const bar = kit.el("div", {cls: "fbBar", parent: cam, style: {background: PALETTE.accent}});
+    const t0 = k === 0 ? 0 : s.start - 0.1, t1 = s.end;
+    const chars = kit.split(el);
+    tl.set(el, {opacity: 1}, t0);
+    tl.from(chars, {y: 160, opacity: 0, rotation: 10, stagger: 0.035, duration: 0.45, ease: "back.out(2)"}, t0);
+    tl.to(bar, {width: 360, duration: 0.5}, t0 + 0.2);
+    tl.to(el, {scale: 1.08, duration: Math.max(0.3, t1 - t0), ease: "none"}, t0);
+    if (k < SENTENCES.length - 1) kit.out([el, bar], t1 - 0.3, {duration: 0.2});
+    sfx(k === 0 ? "boom" : "whoosh", t0, 0.7);
+  });
+</script>

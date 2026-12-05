@@ -1,7 +1,10 @@
-google-genai
+anthropic>=0.70
 google-api-python-client
 google-auth-oauthlib
 google-auth-httplib2
-edge-tts
+edge-tts>=7
 requests
 pillow
+numpy
+scipy
+playwright

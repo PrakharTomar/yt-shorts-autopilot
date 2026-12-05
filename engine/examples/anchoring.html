@@ -1,0 +1,251 @@
+<!-- Reference scene: "The $200 steak trick" (anchoring). Written against engine/runtime.js. -->
+<style>
+  #bg{position:absolute;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 35%,#3a2414 0%,#1a0f08 55%,#0b0604 100%)}
+  #rays{position:absolute;inset:0;width:1080px;height:1920px;mix-blend-mode:screen;opacity:.55}
+  #cam{position:absolute;inset:0;transform-origin:50% 40%}
+  .center{position:absolute;left:50%;top:0;transform:translateX(-50%)}
+  .menu{position:absolute;left:140px;top:210px;width:800px;height:900px;background:#f4ead3;border-radius:28px;
+    box-shadow:0 60px 120px rgba(0,0,0,.6),inset 0 0 0 14px #e6d6b1,inset 0 0 0 18px #b8935a;padding:70px 70px;color:#2b1a0e}
+  .menu h1{margin:0 0 40px;text-align:center;font:400 120px 'Anton';letter-spacing:18px;color:#7a1e14}
+  .row{display:flex;align-items:baseline;gap:18px;font:800 50px 'Montserrat';margin:34px 0;padding:14px 18px;border-radius:16px;position:relative}
+  .row .dots{flex:1;border-bottom:6px dotted #b8935a;transform:translateY(-10px)}
+  .row .price{font:400 70px 'Anton';letter-spacing:1px}
+  .row.hero .price{color:#c0281b;font-size:92px}
+  .ring{position:absolute;right:-30px;top:-40px;width:300px;height:190px;overflow:visible}
+  .stamp{position:absolute;left:50%;top:430px;transform:translateX(-50%) rotate(-14deg);font:400 210px 'Anton';color:#e02a1b;
+    border:16px solid #e02a1b;border-radius:30px;padding:0 50px;letter-spacing:10px;background:rgba(244,234,211,.15);mix-blend-mode:multiply}
+  .emoji{position:absolute;font-family:'Noto Color Emoji';line-height:1}
+  .big{font:400 230px 'Anton';color:#ffd23f;letter-spacing:6px;text-shadow:0 18px 0 #6b3d10,0 30px 60px rgba(0,0,0,.6)}
+  .label{font:900 64px 'Montserrat';letter-spacing:2px}
+  .tag{position:absolute;font:900 44px 'Montserrat';padding:12px 26px;border-radius:14px;background:#e02a1b;color:#fff}
+  .pill{display:inline-block;font:900 54px 'Montserrat';padding:16px 34px;border-radius:999px}
+  #meter{position:absolute;left:140px;top:930px;width:800px;height:46px;border-radius:999px;
+    background:linear-gradient(90deg,#e02a1b,#ffd23f 50%,#2ecc71)}
+  #needle{position:absolute;top:-28px;left:0;width:14px;height:102px;margin-left:-7px;background:#fff;border-radius:8px;box-shadow:0 0 30px #fff}
+  .plate{position:absolute;top:470px;width:420px;height:420px;border-radius:50%;
+    background:radial-gradient(circle,#fafafa 0 52%,#d9d9d9 53% 60%,#f3f3f3 61% 100%);box-shadow:0 40px 80px rgba(0,0,0,.55)}
+</style>
+
+<div id="bg"></div>
+<canvas id="rays" width="1080" height="1920"></canvas>
+<div id="cam">
+  <!-- Beat 1-2: the menu -->
+  <div id="menu" class="menu">
+    <h1>MENU</h1>
+    <div class="row hero" id="rowSteak"><span>Wagyu Ribeye</span><span class="dots"></span><span class="price" id="steakPrice">$200</span>
+      <svg class="ring" viewBox="0 0 300 190"><ellipse id="ringPath" cx="150" cy="95" rx="140" ry="80" fill="none" stroke="#e02a1b" stroke-width="12" stroke-linecap="round"/></svg>
+    </div>
+    <div class="row" id="rowPasta"><span>Truffle Pasta</span><span class="dots"></span><span class="price">$45</span></div>
+    <div class="row"><span>Caesar Salad</span><span class="dots"></span><span class="price">$18</span></div>
+    <div class="row"><span>Tiramisu</span><span class="dots"></span><span class="price">$12</span></div>
+  </div>
+  <div id="stamp" class="stamp">DECOY</div>
+  <div id="steak" class="emoji" style="left:690px;top:120px;font-size:230px">🥩</div>
+
+  <!-- Beat 3: anchoring -->
+  <div id="anchorGrp" class="center" style="width:1080px;height:1200px">
+    <div id="rope" style="position:absolute;left:536px;top:-200px;width:10px;height:520px;background:repeating-linear-gradient(#c9a46a 0 22px,#7c5a2b 22px 30px)"></div>
+    <div id="anchor" class="emoji" style="left:390px;top:280px;font-size:300px">⚓</div>
+    <div id="anchorWord" class="big" style="position:absolute;width:1080px;text-align:center;top:690px;font-size:200px">ANCHORING</div>
+  </div>
+
+  <!-- Beat 4: brain + scale -->
+  <div id="brainGrp" class="center" style="width:1080px;height:1200px">
+    <div id="brain" class="emoji" style="left:420px;top:150px;font-size:240px">🧠</div>
+    <svg id="scale" viewBox="0 0 1080 700" style="position:absolute;left:0;top:430px;width:1080px;height:700px;overflow:visible">
+      <rect x="530" y="120" width="20" height="440" rx="10" fill="#c9a46a"/>
+      <rect x="400" y="550" width="280" height="30" rx="15" fill="#c9a46a"/>
+      <g id="beam" style="transform-origin:540px 120px">
+        <rect x="160" y="108" width="760" height="24" rx="12" fill="#ffd23f"/>
+      </g>
+      <!-- pans hang from the beam ends; positioned every frame so they stay level -->
+      <g id="panL"><line x1="0" y1="0" x2="0" y2="180" stroke="#c9a46a" stroke-width="6"/>
+        <ellipse cx="0" cy="190" rx="130" ry="26" fill="#ffd23f"/>
+        <text x="0" y="165" text-anchor="middle" font-family="Anton" font-size="96" fill="#ff5a4a">$200</text></g>
+      <g id="panR"><line x1="0" y1="0" x2="0" y2="180" stroke="#c9a46a" stroke-width="6"/>
+        <ellipse cx="0" cy="190" rx="130" ry="26" fill="#ffd23f"/>
+        <text x="0" y="165" text-anchor="middle" font-family="Anton" font-size="96" fill="#5be08a">$45</text></g>
+    </svg>
+    <div id="lblCompare" class="pill" style="position:absolute;left:90px;top:1010px;background:#2ecc71;color:#08210f">COMPARISON ✓</div>
+    <div id="lblValue" class="pill" style="position:absolute;right:90px;top:1010px;background:#3a2a20;color:#c8b6a6;text-decoration:line-through;text-decoration-thickness:8px">VALUE</div>
+  </div>
+
+  <!-- Beat 5: 200 vs 45 meter -->
+  <div id="cmpGrp" class="center" style="width:1080px;height:1200px">
+    <div id="n200" class="big" style="position:absolute;width:1080px;text-align:center;top:170px;color:#ff5a4a;text-shadow:0 18px 0 #5a1109">$0</div>
+    <div id="pasta" class="emoji" style="left:120px;top:560px;font-size:210px">🍝</div>
+    <div id="n45" class="big" style="position:absolute;left:400px;top:560px;font-size:210px;color:#5be08a;text-shadow:0 16px 0 #0d4a24">$45</div>
+    <div id="meter"><div id="needle"></div></div>
+    <div class="label" style="position:absolute;left:140px;top:1000px;font-size:40px;color:#ff8a7a">PRICEY</div>
+    <div class="label" style="position:absolute;right:140px;top:1000px;font-size:40px;color:#7cf0a3">CHEAP</div>
+  </div>
+
+  <!-- Beat 7-8: dollar sign removal -->
+  <div id="dollarGrp" class="center" style="width:1080px;height:1200px">
+    <div style="position:absolute;width:1080px;top:300px;text-align:center">
+      <span id="dsign" class="big" style="display:inline-block;font-size:420px;color:#ffd23f">$</span><span class="big" style="font-size:420px;color:#fff;text-shadow:0 22px 0 #555">45</span>
+    </div>
+    <div id="slash" style="position:absolute;left:170px;top:540px;width:330px;height:34px;background:#e02a1b;border-radius:20px;transform:rotate(-38deg);transform-origin:0 50%"></div>
+    <div id="spendTag" class="tag" style="left:330px;top:960px;font-size:64px;padding:18px 40px">"I'M SPENDING" 🚨</div>
+  </div>
+
+  <!-- Beat 9-10: two plates -->
+  <div id="platesGrp" class="center" style="width:1080px;height:1200px">
+    <div id="plateL" class="plate" style="left:50px"><div class="emoji" style="left:115px;top:105px;font-size:190px">🥩</div></div>
+    <div id="plateR" class="plate" style="left:610px"><div class="emoji" style="left:115px;top:105px;font-size:190px">🍝</div></div>
+    <div id="pL" class="big" style="position:absolute;left:110px;top:240px;font-size:130px;color:#ff5a4a">$200</div>
+    <div id="pR" class="big" style="position:absolute;left:705px;top:240px;font-size:130px;color:#5be08a">$45</div>
+    <svg id="arc" viewBox="0 0 1080 400" style="position:absolute;left:0;top:820px;width:1080px;height:400px;overflow:visible">
+      <path id="arcPath" d="M260 40 Q540 330 800 40" fill="none" stroke="#ffd23f" stroke-width="16" stroke-linecap="round"/>
+      <path id="arcHead" d="M770 60 L805 30 L815 80" fill="none" stroke="#ffd23f" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div id="qmark" class="big" style="position:absolute;width:1080px;text-align:center;top:-20px;font-size:300px">?</div>
+  </div>
+</div>
+
+<script>
+  CAPTIONS.y = 1250;
+  CAPTIONS.accent = "#ffd23f";
+  FX.grain = 0.05;
+
+  // ---- ambient: warm light rays + dust, a pure function of t ----
+  const rc = document.getElementById("rays").getContext("2d");
+  const r = rand(42);
+  const dust = Array.from({length: 60}, () => ({x: r()*1080, y: r()*1920, s: 2 + r()*5, v: 10 + r()*30, p: r()*6.28}));
+  onFrame(t => {
+    rc.clearRect(0, 0, 1080, 1920);
+    for (let i = 0; i < 5; i++) {
+      const a = -0.35 + i*0.17 + Math.sin(t*0.4 + i)*0.03;
+      rc.save(); rc.translate(540, -200); rc.rotate(a);
+      const g = rc.createLinearGradient(0, 0, 0, 2000);
+      g.addColorStop(0, "rgba(255,190,110,0.20)"); g.addColorStop(1, "rgba(255,190,110,0)");
+      rc.fillStyle = g; rc.fillRect(-60, 0, 120, 2100); rc.restore();
+    }
+    for (const d of dust) {
+      const y = (d.y - t*d.v) % 1920, yy = y < 0 ? y + 1920 : y;
+      rc.fillStyle = `rgba(255,220,170,${0.25 + 0.2*Math.sin(t*2 + d.p)})`;
+      rc.beginPath(); rc.arc(d.x + Math.sin(t + d.p)*20, yy, d.s, 0, 6.28); rc.fill();
+    }
+  });
+
+  // slow camera push for the whole video + punch-ins on hits
+  tl.fromTo("#cam", {scale: 1.0}, {scale: 1.08, duration: DURATION, ease: "none"}, 0);
+
+  // hide everything that enters later
+  gsap.set(["#stamp", "#anchorGrp", "#brainGrp", "#cmpGrp", "#dollarGrp", "#platesGrp"], {opacity: 0});
+  const ring = document.getElementById("ringPath");
+  const ringLen = ring.getTotalLength();
+  gsap.set(ring, {strokeDasharray: ringLen, strokeDashoffset: ringLen});
+
+  // ---- Beat 1: hook. Frame 0 already shows the menu (never start on black) ----
+  gsap.set("#menu", {rotation: -4});
+  tl.from("#menu", {y: 160, scale: 0.9, duration: 0.6, ease: "back.out(1.6)"}, 0);
+  kit.pop("#steak", 0.15, {rotate: -30});
+  tl.to(ring, {strokeDashoffset: 0, duration: 0.55, ease: "power2.inOut"}, atWord("$200"));
+  tl.fromTo("#steakPrice", {scale: 1}, {scale: 1.25, yoyo: true, repeat: 1, duration: 0.18}, atWord("$200"));
+  sfx("boom", 0.0, 0.8);
+  sfx("swipe", atWord("$200"), 0.7);
+
+  // ---- Beat 2: DECOY stamp ----
+  const tStamp = atWord("supposed");
+  tl.fromTo("#stamp", {opacity: 0, scale: 3.2}, {opacity: 1, scale: 1, duration: 0.22, ease: "power4.in"}, tStamp);
+  kit.shake("#cam", tStamp + 0.22, 0.35, 22);
+  sfx("boom", tStamp + 0.2, 1);
+
+  // ---- Beat 3: anchoring ----
+  const tAnchor = atWord("trick");
+  tl.to(["#menu", "#stamp", "#steak"], {y: 1400, rotation: 12, opacity: 0, duration: 0.5, ease: "power3.in"}, tAnchor - 0.25);
+  tl.set("#anchorGrp", {opacity: 1}, tAnchor);
+  tl.from("#anchor", {y: -900, duration: 0.7, ease: "bounce.out"}, tAnchor);
+  tl.from("#rope", {scaleY: 0, transformOrigin: "50% 0%", duration: 0.6, ease: "power2.out"}, tAnchor);
+  sfx("whoosh", tAnchor, 0.9);
+  const letters = kit.split("#anchorWord");
+  tl.from(letters, {y: 140, opacity: 0, rotation: 12, stagger: 0.045, duration: 0.5, ease: "back.out(2)"}, atWord("anchoring"));
+  sfx("boom", atWord("anchoring") + 0.15, 0.7);
+
+  // ---- Beat 4: brain judges by comparison ----
+  const tBrain = atWord("Your brain");
+  kit.out("#anchorGrp", tBrain - 0.2, {y: -200});
+  tl.set("#brainGrp", {opacity: 1}, tBrain);
+  kit.pop("#brain", tBrain);
+  sfx("pop", tBrain, 0.8);
+  tl.from("#scale", {y: 300, opacity: 0, duration: 0.5}, atWord("judges"));
+  tl.fromTo("#beam", {rotation: 0}, {rotation: -14, duration: 0.9, ease: "elastic.out(1,0.5)"}, atWord("comparison"));
+  const panL = document.getElementById("panL"), panR = document.getElementById("panR");
+  onFrame(() => {
+    const a = gsap.getProperty("#beam", "rotation") * Math.PI / 180;
+    const ends = [[-340, panL], [340, panR]];
+    for (const [d, el] of ends) {
+      el.setAttribute("transform", `translate(${540 + d * Math.cos(a)} ${120 + d * Math.sin(a)})`);
+    }
+  });
+  kit.pop("#lblCompare", atWord("comparison"));
+  kit.pop("#lblValue", atWord("value"));
+  sfx("ding", atWord("comparison"), 0.6);
+  sfx("click", atWord("value"), 0.8);
+
+  // ---- Beat 5: 200 makes 45 feel cheap ----
+  const tCmp = atWord("once");
+  kit.out("#brainGrp", tCmp - 0.2);
+  tl.set("#cmpGrp", {opacity: 1}, tCmp);
+  tl.from("#n200", {scale: 0.4, opacity: 0, duration: 0.4, ease: "back.out(2)"}, tCmp);
+  kit.counter("#n200", 0, 200, tCmp, 0.9, {prefix: "$"});
+  sfx("riser", tCmp, 0.5);
+  kit.pop("#pasta", atWord("$45"));
+  tl.from("#n45", {x: 300, opacity: 0, duration: 0.45}, atWord("$45"));
+  tl.from("#meter", {scaleX: 0, transformOrigin: "0 50%", duration: 0.4}, atWord("$45"));
+  tl.fromTo("#needle", {left: "8%"}, {left: "90%", duration: 0.9, ease: "elastic.out(1,0.6)"}, atWord("cheap") - 0.15);
+  sfx("ding", atWord("cheap"), 0.9);
+
+  // ---- Beat 6: back to the menu, the decoy + the real target ----
+  const tDecoy = atWord("Menu designers");
+  kit.out("#cmpGrp", tDecoy - 0.55);
+  tl.set(["#menu", "#steak"], {y: 0, rotation: 0}, tDecoy - 0.2);
+  tl.to(["#menu", "#steak"], {opacity: 1, duration: 0.01}, tDecoy - 0.2);
+  tl.fromTo("#menu", {scale: 1.4, y: 200}, {scale: 1, y: 0, rotation: -4, duration: 0.55}, tDecoy - 0.2);
+  tl.fromTo("#stamp", {opacity: 0, scale: 2.2, y: -40, x: 170}, {opacity: 0.9, scale: 0.42, y: -40, x: 170, duration: 0.25, ease: "power4.in"}, atWord("decoy"));
+  sfx("boom", atWord("decoy") + 0.2, 0.8);
+  const tWant = atWord("actually want");
+  tl.to("#rowPasta", {backgroundColor: "rgba(46,204,113,.35)", scale: 1.08, duration: 0.35}, tWant);
+  tl.to("#rowSteak", {opacity: 0.35, duration: 0.35}, tWant);
+  tl.to("#cam", {scale: 1.22, y: -80, duration: 0.6, ease: "power2.inOut"}, tWant);
+  sfx("cash", atWord("buy"), 0.9);
+
+  // ---- Beat 7-8: dollar signs removed ----
+  const tDol = atWord("Some restaurants");
+  tl.to(["#menu", "#stamp", "#steak"], {opacity: 0, x: -1100, duration: 0.45, ease: "power3.in"}, tDol - 0.2);
+  tl.to("#cam", {scale: 1.1, y: 0, duration: 0.5}, tDol - 0.2);
+  tl.set("#dollarGrp", {opacity: 1}, tDol);
+  tl.from("#dollarGrp", {scale: 0.6, duration: 0.45, ease: "back.out(1.8)"}, tDol);
+  sfx("whoosh", tDol - 0.1, 0.8);
+  gsap.set("#slash", {scaleX: 0});
+  tl.to("#slash", {scaleX: 1, duration: 0.2, ease: "power4.out"}, atWord("dollar signs"));
+  tl.to(["#dsign", "#slash"], {y: 900, rotation: 70, opacity: 0, duration: 0.7, ease: "power2.in"}, atWord("dollar signs") + 0.35);
+  sfx("swipe", atWord("dollar signs"), 0.9);
+  kit.pop("#spendTag", atWord("spending"));
+  kit.shake("#spendTag", atWord("spending") + 0.3, 0.4, 10);
+  sfx("glitch", atWord("spending"), 0.7);
+
+  // ---- Beat 9-10: which dish is the decoy for? ----
+  const tEnd = atWord("next time");
+  kit.out("#dollarGrp", tEnd - 0.2);
+  tl.set("#platesGrp", {opacity: 1}, tEnd);
+  tl.from("#plateL", {x: -700, rotation: -90, duration: 0.55, ease: "back.out(1.4)"}, tEnd);
+  tl.from("#plateR", {x: 700, rotation: 90, duration: 0.55, ease: "back.out(1.4)"}, tEnd + 0.1);
+  tl.from(["#pL", "#pR"], {y: -80, opacity: 0, stagger: 0.1, duration: 0.4}, tEnd + 0.3);
+  sfx("whoosh", tEnd, 0.8);
+  kit.pop("#qmark", atWord("ask"));
+  sfx("pop", atWord("ask"), 0.9);
+  tl.to("#plateL", {scale: 1.12, duration: 0.3}, atWord("for me"));
+  tl.to("#plateL", {scale: 0.9, opacity: 0.5, duration: 0.3}, atWord("or for"));
+  tl.to("#plateR", {scale: 1.15, duration: 0.3}, atWord("or for"));
+  const arc = document.getElementById("arcPath"), arcLen = arc.getTotalLength();
+  gsap.set(arc, {strokeDasharray: arcLen, strokeDashoffset: arcLen});
+  gsap.set("#arcHead", {opacity: 0});
+  tl.to(arc, {strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut"}, atWord("or for"));
+  tl.to("#arcHead", {opacity: 1, duration: 0.1}, atWord("or for") + 0.45);
+  sfx("ding", endWord("next to it"), 1);
+
+  // loop-friendly ending: drift toward the opening composition
+  tl.to("#cam", {scale: 1.0, duration: 0.5, ease: "power2.inOut"}, DURATION - 0.5);
+</script>
