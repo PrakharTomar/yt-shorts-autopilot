@@ -50,6 +50,7 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
           npm ci
+          npm install -g @anthropic-ai/claude-code
 
       - name: Restore YouTube OAuth token
         env:
@@ -58,10 +59,14 @@ jobs:
 
       - name: Make and upload today's Short
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Default: your Claude subscription through the Claude Code CLI (no API billing).
+          # Set repo variable CLAUDE_BACKEND=api and secret ANTHROPIC_API_KEY to pay per token instead.
+          CLAUDE_BACKEND: ${{ vars.CLAUDE_BACKEND || 'cli' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ vars.CLAUDE_BACKEND == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           UPLOAD_PRIVACY: ${{ vars.UPLOAD_PRIVACY || 'public' }}
-          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || '' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           FORCE: ${{ inputs.force && '1' || '0' }}
         run: python pipeline.py

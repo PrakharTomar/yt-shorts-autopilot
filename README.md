@@ -24,20 +24,24 @@ Claude writes each video's animation as code: HTML, CSS, SVG and canvas, timed w
 
 `autopilot/learning.py` scores every Short that is at least 2 days old, using views, average % viewed and engagement. It then picks today's format, hook and length with an upper-confidence-bound rule: mostly the winners, while still testing options that haven't been tried much. Claude gets a per-option table plus the best and worst hooks and real viewer comments.
 
-## Setup
+## Setup (everything on free tiers and your Claude plan)
 
-1. **Anthropic API key**: create one at console.anthropic.com and add it as the repo secret `ANTHROPIC_API_KEY`.
-2. **YouTube token** (do this once; it fixes the 7-day token expiry):
-   - In Google Cloud > Google Auth Platform > Audience, set Publishing status to **In production**.
-   - Download a *Desktop app* OAuth client as `client_secrets.json`, then run `python scripts/auth_setup.py` on your computer. Sign in as ByteShift Media.
-   - Paste the contents of `token.json` into the secret `YOUTUBE_TOKEN_JSON`.
-3. Optional: `ELEVENLABS_API_KEY` secret for a more human voice. Repo variables `UPLOAD_PRIVACY` (default `public`) and `CLAUDE_MODEL` (default `claude-opus-5-5`; `claude-sonnet-5-5` is cheaper).
-4. Actions > *Daily YouTube Short Autopilot* > Run workflow with **dry_run** ticked. Download the artifact and watch the result.
+Claude runs through the Claude Code CLI signed in with your **Claude subscription**, so there is no API key and no per-token bill. Everything else is free: GitHub Actions (free for public repos), the YouTube APIs, and the Edge voice.
+
+1. **Claude token** (once, on your computer): `npm install -g @anthropic-ai/claude-code`, then `claude setup-token`. Approve in the browser, copy the token it prints (`sk-ant-oat...`) into the repo secret `CLAUDE_CODE_OAUTH_TOKEN`. Do not also add an `ANTHROPIC_API_KEY`: a key overrides the subscription and bills per token.
+2. **YouTube token** (once; fixes the 7-day token expiry):
+   - Google Cloud > Google Auth Platform > Audience: set Publishing status to **In production**.
+   - Create a *Desktop app* OAuth client, download it as `client_secrets.json`, run `python scripts/auth_setup.py`, sign in as ByteShift Media.
+   - Paste `token.json` into the secret `YOUTUBE_TOKEN_JSON`.
+3. Run the workflow with **dry_run** ticked and watch the video in the run's artifacts.
+4. Optional: `ELEVENLABS_API_KEY` for a more human voice; repo variables `UPLOAD_PRIVACY`, `CLAUDE_MODEL` (default `claude-sonnet-5-5` on the subscription; Opus uses your plan's limits faster).
+
+Usage note: each day uses a few Claude requests (research, script, animation, one review) from your plan's usage limit, shared with your normal Claude use. If the limit is hit before the script is written, that day's run stops and the workflow shows as failed. If it is hit during the animation, a simpler backup animation is used so the Short still posts.
 
 ## Local preview
 
 ```bash
 pip install -r requirements.txt && npm install && python -m playwright install chromium
 python scripts/render_example.py            # renders engine/examples/anchoring.html with a real voice
-ANTHROPIC_API_KEY=... DRY_RUN=1 python pipeline.py   # the full pipeline, without uploading
+CLAUDE_CODE_OAUTH_TOKEN=... DRY_RUN=1 python pipeline.py   # the full pipeline, without uploading (needs the claude CLI installed)
 ```

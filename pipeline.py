@@ -1,7 +1,8 @@
 """ByteShift Media daily Short: research -> script -> voice -> Claude animation -> render -> upload -> learn.
 
 Environment:
-  ANTHROPIC_API_KEY      required
+  CLAUDE_CODE_OAUTH_TOKEN  Claude subscription login (default; `claude setup-token`) -- or --
+  ANTHROPIC_API_KEY        pay-per-token API (set CLAUDE_BACKEND=api)
   UPLOAD_PRIVACY         public (default) | unlisted | private
   DRY_RUN=1              make the video but don't upload
   FORCE=1                post even if a video already went out today

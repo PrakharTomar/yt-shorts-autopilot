@@ -17,6 +17,8 @@ def research(history: dict, exp: dict, insights: str) -> str:
     searches = int(os.environ.get("WEB_SEARCHES", "5"))
     try:
         return cc.ask(prompt, system=SYSTEM_DIRECTOR, max_tokens=6000, web_search=searches)
+    except cc.UsageLimitError:
+        raise
     except Exception as e:  # web search unavailable on the account: research from knowledge
         print("Web search research failed, continuing without it:", e)
         return cc.ask(prompt + "\n(Web search is unavailable: use well-established facts only.)",
@@ -45,6 +47,8 @@ def plan(history: dict, exp: dict, insights: str, notes: str) -> dict:
             p.setdefault("palette", {})
             p.setdefault("mood", "curious")
             return p
+        except cc.UsageLimitError:
+            raise
         except Exception as e:
             last_err = e
             print("Plan attempt failed:", e)
