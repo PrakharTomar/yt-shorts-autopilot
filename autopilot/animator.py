@@ -13,7 +13,7 @@ from .prompts import ANIMATOR, ANIMATOR_SYSTEM, REVIEW
 
 CAP_Y = 1230
 CAP_Y_END = 1430
-REVIEW_ROUNDS = int(os.environ.get("REVIEW_ROUNDS", "2"))
+REVIEW_ROUNDS = int(os.environ.get("REVIEW_ROUNDS", "3"))
 
 RUNTIME_DOC = """W, H = 1080, 1920. DURATION (s). WORDS = [{text,start,end,i}]. SENTENCES = [{text,start,end,first,last}].
 PALETTE = {bg,bg2,primary,accent,text,muted}.

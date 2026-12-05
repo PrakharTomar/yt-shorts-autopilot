@@ -28,7 +28,7 @@ def backend() -> str:
 
 
 def default_model() -> str:
-    return os.environ.get("CLAUDE_MODEL") or ("claude-opus-5-5" if backend() == "api" else "claude-sonnet-5-5")
+    return os.environ.get("CLAUDE_MODEL") or "claude-opus-5-5"
 
 
 MODEL = default_model()
@@ -54,7 +54,7 @@ def _ask_cli(prompt: str, system: str, model: str, max_tokens: int, web_search: 
     env.setdefault("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
 
     tools: list[str] = []
-    cmd = ["claude", "-p", "--model", model, "--output-format", "text",
+    cmd = ["claude", "-p", "--model", model, "--effort", os.environ.get("CLAUDE_EFFORT", "high"), "--output-format", "text",
            "--no-session-persistence", "--disable-slash-commands"]
     with tempfile.TemporaryDirectory(prefix="byteshift_claude_") as cwd:  # empty dir: no repo files or CLAUDE.md loaded
         body = prompt

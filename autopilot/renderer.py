@@ -120,8 +120,8 @@ def _encoder(out_mp4: Path) -> subprocess.Popen:
         [
             "ffmpeg", "-y", "-loglevel", "error",
             "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-",
-            "-c:v", "libx264", "-preset", os.environ.get("X264_PRESET", "medium"),
-            "-crf", os.environ.get("X264_CRF", "19"), "-pix_fmt", "yuv420p", "-r", str(FPS),
+            "-c:v", "libx264", "-preset", os.environ.get("X264_PRESET", "slow"),
+            "-crf", os.environ.get("X264_CRF", "17"), "-pix_fmt", "yuv420p", "-r", str(FPS),
             "-movflags", "+faststart", str(out_mp4),
         ],
         stdin=subprocess.PIPE,
