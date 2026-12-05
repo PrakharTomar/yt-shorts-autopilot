@@ -119,7 +119,7 @@ def make_scene(plan: dict, data: dict, workdir: Path) -> tuple[Path, str]:
             attempts_errors = [f"page failed to load/render: {e}"]
             continue
         fatal = [e for e in errors if "atWord" not in e]
-        if len(fatal) > 3:
+        if len(fatal) > (0 if attempt == 0 else 2):
             attempts_errors = errors
             continue
         source = "claude"
