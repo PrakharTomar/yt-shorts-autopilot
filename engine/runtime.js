@@ -70,10 +70,12 @@
     }
     return null;
   }
+  // Visuals read as "in sync" when they land slightly BEFORE the spoken word, never after it.
+  window.LEAD = 0.08;
   window.atWord = function (phrase, n = 1) {
     const r = findPhrase(phrase, n);
     if (!r) { window.__ERRORS.push("atWord: phrase not found: " + phrase); return 0; }
-    return WORDS[r[0]].start;
+    return Math.max(0, WORDS[r[0]].start - window.LEAD);
   };
   window.endWord = function (phrase, n = 1) {
     const r = findPhrase(phrase, n);
@@ -187,8 +189,15 @@
     renderFx(t);
   };
 
+  window.__fits = [];
   window.__finalize = async function () {
-    try { await document.fonts.ready; } catch (e) {}
+    try {
+      await Promise.all(["Anton", "Archivo Black", "DM Sans", "Montserrat"].map((f) => document.fonts.load("400 40px '" + f + "'")));
+      await document.fonts.load("900 40px 'Montserrat'");
+      await document.fonts.ready;
+    } catch (e) {}
+    // text fitting needs the real fonts, so it runs here and not while the scene script executes
+    for (const f of window.__fits) f();
     capEl = document.getElementById("captions");
     buildChunks();
     setupFx();
@@ -261,5 +270,90 @@
   kit.out = function (target, t, o = {}) {
     tl.to(target, { opacity: 0, y: o.y || -40, scale: o.scale || 1, duration: o.duration || 0.35, ease: "power2.in" }, t);
   };
+  // Shrink an element's font until its text fits maxW x maxH (px). Use it on EVERY piece of text that sits
+  // inside a card/box/badge: kit.fit(el, 640, 120) or kit.fit(el, 640, 120, {min: 36, nowrap: true}).
+  kit.fit = function (el, maxW, maxH, o = {}) {
+    el = typeof el === "string" ? document.querySelector(el) : el;
+    window.__fits.push(() => {
+      if (o.nowrap) el.style.whiteSpace = "nowrap";
+      if (maxW && getComputedStyle(el).display === "inline") el.style.display = "inline-block";
+      if (maxW) el.style.maxWidth = maxW + "px";
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const min = o.min || 24;
+      const tooBig = () => el.scrollWidth > (maxW || 1e9) + 1 || el.scrollHeight > (maxH || 1e9) + 1 ||
+        (o.nowrap && el.getBoundingClientRect().width > (maxW || 1e9) + 1);
+      while (tooBig() && size > min) { size -= 2; el.style.fontSize = size + "px"; }
+    });
+  };
   window.kit = kit;
+
+  // ---------- automatic layout checks (used by the self-review, not by the render) ----------
+  window.__layoutIssues = function () {
+    const out = [];
+    const scene = document.getElementById("scene");
+    const capEl2 = document.getElementById("captions");
+    const capRect = capEl2 && parseFloat(capEl2.style.opacity || 0) > 0.5 ? capEl2.getBoundingClientRect() : null;
+    const visible = (el) => {
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.25) return false;
+      }
+      return true;
+    };
+    const alpha = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return 0; const p = m[1].split(","); return p.length > 3 ? parseFloat(p[3]) : 1; };
+    const isBox = (el) => {
+      const cs = getComputedStyle(el);
+      return alpha(cs.backgroundColor) > 0.15 || parseFloat(cs.borderTopWidth) > 0 || cs.backgroundImage !== "none" || cs.boxShadow !== "none";
+    };
+    const label = (el) => (el.id ? "#" + el.id : el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/)[0] : el.tagName.toLowerCase());
+    const ownTextRect = (el) => {
+      let rect = null;
+      for (const n of el.childNodes) {
+        if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+        const r = document.createRange(); r.selectNodeContents(n);
+        const b = r.getBoundingClientRect();
+        if (!b.width || !b.height) continue;
+        rect = rect ? { left: Math.min(rect.left, b.left), top: Math.min(rect.top, b.top), right: Math.max(rect.right, b.right), bottom: Math.max(rect.bottom, b.bottom) }
+                    : { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+      }
+      return rect;
+    };
+    scene.querySelectorAll("*").forEach((el) => {
+      if (["SCRIPT", "STYLE", "CANVAS"].includes(el.tagName)) return;
+      let tr, text;
+      if (el instanceof SVGTextElement) {
+        const b = el.getBoundingClientRect(); tr = { left: b.left, top: b.top, right: b.right, bottom: b.bottom }; text = el.textContent;
+      } else {
+        tr = ownTextRect(el); text = el.textContent;
+      }
+      if (!tr || !text.trim() || !visible(el)) return;
+      text = text.trim().slice(0, 28);
+      const w = tr.right - tr.left;
+      // 1. cut off by the screen edge
+      if ((tr.left < -4 || tr.right > 1084) && tr.right > 0 && tr.left < 1080) {
+        out.push({ key: "edge:" + label(el) + text, msg: `text "${text}" (${label(el)}) is cut off by the screen edge (x ${Math.round(tr.left)}..${Math.round(tr.right)} of 1080)` });
+      }
+      // 2. sticks out of the card/box it sits in
+      if (!(el instanceof SVGTextElement)) {
+        for (let p = el; p && p !== scene; p = p.parentElement) {
+          if (p === el && !isBox(el)) continue;
+          const pr = p.getBoundingClientRect();
+          if (pr.width > 1000 && pr.height > 1700) break;
+          if (isBox(p) && pr.width > 0) {
+            const over = { left: pr.left - tr.left, right: tr.right - pr.right, top: pr.top - tr.top, bottom: tr.bottom - pr.bottom };
+            const worst = Object.entries(over).sort((a, b) => b[1] - a[1])[0];
+            if (worst[1] > 6) out.push({ key: "box:" + label(el) + text, msg: `text "${text}" (${label(el)}) sticks out of its box ${label(p)} by ${Math.round(worst[1])}px on the ${worst[0]}` });
+            break;
+          }
+        }
+      }
+      // 3. collides with the captions
+      if (capRect && w > 20) {
+        const ix = Math.min(tr.right, capRect.right) - Math.max(tr.left, capRect.left);
+        const iy = Math.min(tr.bottom, capRect.bottom) - Math.max(tr.top, capRect.top);
+        if (ix > 0 && iy > 12) out.push({ key: "cap:" + label(el) + text, msg: `text "${text}" (${label(el)}) overlaps the caption band (y ${Math.round(capRect.top)}..${Math.round(capRect.bottom)})` });
+      }
+    });
+    return out;
+  };
 })();

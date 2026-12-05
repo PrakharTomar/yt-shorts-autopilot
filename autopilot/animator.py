@@ -13,13 +13,14 @@ from .prompts import ANIMATOR, ANIMATOR_SYSTEM, REVIEW
 
 CAP_Y = 1230
 CAP_Y_END = 1430
-REVIEW_ROUNDS = int(os.environ.get("REVIEW_ROUNDS", "1"))
+REVIEW_ROUNDS = int(os.environ.get("REVIEW_ROUNDS", "2"))
 
 RUNTIME_DOC = """W, H = 1080, 1920. DURATION (s). WORDS = [{text,start,end,i}]. SENTENCES = [{text,start,end,first,last}].
 PALETTE = {bg,bg2,primary,accent,text,muted}.
 tl                       master gsap timeline (paused, seeked by the renderer). tl.to(t, vars, timeSeconds)
 at(i)                    start time of word i
-atWord("phrase", n=1)    start of the nth occurrence of a phrase (case/punctuation-insensitive, prefix match for words >3 chars)
+atWord("phrase", n=1)    time to trigger a visual for the nth occurrence of a phrase: 0.08s BEFORE it is spoken (LEAD).
+                         Case/punctuation-insensitive; prefix match for words >3 chars
 endWord("phrase", n=1)   end of that phrase
 onFrame(fn)              fn(t) every frame, after the timeline is seeked; read tweened values with gsap.getProperty
 rand(seed)               returns a deterministic () => [0,1)
@@ -30,6 +31,7 @@ kit.el(tag, {id, cls, html, text, style, parent})   create + append element (par
 kit.split(el, "chars"|"words")                         wrap text into inline-block spans, returns them
 kit.counter(el, from, to, t0, dur, {prefix, suffix, decimals, ease})
 kit.typewriter(el, text, t0, cps=28)
+kit.fit(el, maxW, maxH, {min, nowrap})                 shrink text until it fits a box; call it on all text in cards/badges
 kit.shake(target, t0, dur=0.35, strength=18)
 kit.pop(target, t, {rotate, duration})                 elastic scale-in
 kit.out(target, t, {y, scale, duration})               fade + slide out"""
@@ -121,10 +123,17 @@ def make_scene(plan: dict, data: dict, workdir: Path) -> tuple[Path, str]:
             attempts_errors = errors
             continue
         source = "claude"
+        try:
+            layout = renderer.analyze_layout(page, data["duration"])
+        except Exception as e:
+            print("Layout check failed:", e)
+            layout = []
+        print(f"Layout problems found: {len(layout)}")
         for _ in range(REVIEW_ROUNDS):
             sheets = _contact_sheets(_shrink(shots))
             answer = cc.ask(
                 REVIEW.format(times=", ".join(f"{t:.1f}s" for t in times), errors=errors or "none",
+                              layout="\n".join("- " + x for x in layout) or "none found",
                               cap_y=CAP_Y, cap_y_end=CAP_Y_END)
                 + "\n\nYour current code:\n```html\n" + scene + "\n```",
                 system=ANIMATOR_SYSTEM, model=cc.ANIMATION_MODEL, max_tokens=32000, images=sheets,
@@ -138,11 +147,15 @@ def make_scene(plan: dict, data: dict, workdir: Path) -> tuple[Path, str]:
             rpage = renderer.build_page(revised, data, workdir / "page_rev.html")
             try:
                 rshots, rerrors = renderer.snapshot_frames(rpage, times, workdir / "review_rev")
+                rlayout = renderer.analyze_layout(rpage, data["duration"])
             except Exception:
                 break
-            if len([e for e in rerrors if "atWord" not in e]) <= len(fatal):
-                scene, page, shots, errors, source = revised, rpage, rshots, rerrors, "claude-reviewed"
+            if len([e for e in rerrors if "atWord" not in e]) <= len(fatal) and len(rlayout) <= len(layout):
+                scene, page, shots, errors, source, layout = revised, rpage, rshots, rerrors, "claude-reviewed", rlayout
                 (workdir / "scene.html").write_text(scene, encoding="utf-8")
+                print(f"Revision accepted; layout problems now: {len(layout)}")
+                if not layout:
+                    break
         return page, source
     print("Falling back to the generic scene. Errors:", attempts_errors[:5])
     fallback = (renderer.ENGINE / "fallback.html").read_text(encoding="utf-8")

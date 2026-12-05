@@ -154,6 +154,37 @@ def _render_chunk(args) -> dict:
     return out
 
 
+def analyze_layout(html_path: Path, duration: float, step: float = 0.4) -> list[str]:
+    """Seek through the timeline and report text that stays cut off, sticks out of its box or hits the captions.
+
+    A problem only counts when it persists for two samples in a row, so elements that are merely
+    sliding into place don't trigger false alarms.
+    """
+    runs: dict[str, dict] = {}
+    with sync_playwright() as pw:
+        browser, page, _ = _open(pw, html_path)
+        t, prev = 0.0, set()
+        while t < duration - 0.05:
+            page.evaluate("t => window.__seek(t)", t)
+            issues = page.evaluate("window.__layoutIssues()")
+            now = set()
+            for it in issues:
+                k = it["key"]
+                now.add(k)
+                r = runs.setdefault(k, {"msg": it["msg"], "first": t, "last": t, "streak": 0, "max": 0})
+                r["streak"] = r["streak"] + 1 if k in prev else 1
+                r["last"] = t
+                r["max"] = max(r["max"], r["streak"])
+            for k in list(runs):
+                if k not in now:
+                    runs[k]["streak"] = 0
+            prev = now
+            t += step
+        browser.close()
+    found = [f"t={r['first']:.1f}-{r['last'] + step:.1f}s: {r['msg']}" for r in runs.values() if r["max"] >= 2]
+    return sorted(found, key=lambda x: float(x.split("-")[0][2:]))[:25]
+
+
 def render_video(html_path: Path, duration: float, out_mp4: Path) -> RenderReport:
     """Render every frame (split across parallel browser workers) into a silent mp4."""
     from concurrent.futures import ProcessPoolExecutor

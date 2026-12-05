@@ -104,6 +104,14 @@ and a <script> tag. It is injected inside <div id="scene"> (1080x1920 px) on a p
 - Safe zones: captions are drawn by the runtime around y={cap_y}..{cap_y_end}; keep important visuals in
   y 120..1150 and x 60..1020. Nothing important in the bottom 380px or the right 120px (YouTube UI).
   You may move captions with CAPTIONS.y or hide them during a big text moment with CAPTIONS.hidden=[[t0,t1]].
+- SYNC IS EVERYTHING. The word times are measured from the real audio and atWord() already lands ~0.08s before
+  the spoken word. Every visual that illustrates a spoken word or number must appear AT that word's atWord() time:
+  give each line/item/bullet its own atWord() and never use `stagger` or extra delays across items that belong to
+  different spoken words. A visual that arrives after its word is a bug; slightly before is correct.
+- FIT EVERY PIECE OF TEXT. Any text inside a card/box/badge/menu must stay inside it with padding: size the box
+  generously and call kit.fit(el, maxWidth, maxHeight, {{nowrap:true}}) on it. Count the characters: long words at
+  200px do not fit in 900px. Nothing may touch the screen edge (keep 60px margins). Automatic layout checks will
+  report any text sticking out of its box, cut off by the screen edge, or overlapping the captions.
 - Frame 0 must already show a striking, readable image that matches the hook. Never start on black or empty.
 - Something meaningful moves or changes at least every 1.5 seconds; each beat should look different.
 - Add sound effects with sfx(type, time) on major hits (8-20 total): whoosh/swipe for transitions, pop for
@@ -136,10 +144,16 @@ Voiceover words with timings (index: word start-end):
 REVIEW = """These are frames from your animation at these times: {times}.
 Runtime errors: {errors}
 
+Automatic layout checks (measured in the browser; a problem is only listed if it lasts 0.8s+):
+{layout}
+Fix every listed problem (resize the box or text, use kit.fit, move the element, move/hide captions).
+Do not answer APPROVED while a listed problem remains unless it is clearly intentional.
+
 Review it like a demanding creative director watching on a phone:
 - Is frame 0 a strong hook? Is anything overlapping, cut off, unreadable, too small or off-palette?
 - Does anything sit under the captions band (y {cap_y}..{cap_y_end}) or in the bottom/right UI zones?
 - Are any beats empty, static or visually repetitive? Does each frame match what the voice says then?
+- Do on-screen items appear at their spoken words (not after)? Anything staggered across different spoken words?
 - Are there errors?
 
 If it is genuinely excellent, answer with just: APPROVED

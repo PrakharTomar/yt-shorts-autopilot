@@ -14,6 +14,7 @@ from render_example import SCRIPT  # noqa: E402
 out = Path(tempfile.mkdtemp())
 v = voice.synthesize(SCRIPT, out)
 words = v["words"]
+print(f"timing_method={v.get('timing')}")
 print(f"engine={v['engine']} audio_duration={v['duration']:.2f}s script_words={len(SCRIPT.split())} timed_words={len(words)}")
 print(f"first word start={words[0]['start']:.2f}  last word end={words[-1]['end']:.2f}  (audio ends {v['duration']:.2f})")
 

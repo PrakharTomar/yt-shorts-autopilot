@@ -146,7 +146,11 @@ def synthesize(script: str, out_dir: Path) -> dict:
             raise RuntimeError("No TTS engine worked")
     duration = probe_duration(mp3)
     words = align_to_script(script, bounds) if bounds else even_timings(script, duration)
-    return {"audio": mp3, "duration": duration, "words": words, "engine": engine}
+    # the service's own word times can be off by 0.5 s+ (and drop the last words): re-time from the audio
+    from . import align
+    words, method = align.refine(script, mp3, words, duration)
+    print(f"Voice: {engine}, word timing: {method}, {len(words)} words, speech ends {words[-1]['end']:.2f}s of {duration:.2f}s")
+    return {"audio": mp3, "duration": duration, "words": words, "engine": engine, "timing": method}
 
 
 def sentences_from_words(words: list[dict]) -> list[dict]:
