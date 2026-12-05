@@ -1,5 +1,6 @@
 import asyncio
 import datetime
+import time
 import json
 import os
 import subprocess
@@ -117,13 +118,25 @@ Task:
   "seo_tags": ["tag1", "tag2", "tag3", "tag4", "tag5"]
 }}
 """
-    resp = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json"),
-    )
-    return json.loads(resp.text)
+    models_to_try = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-2.5-flash"]
+    last_err = None
 
+    for model_name in models_to_try:
+        for attempt in range(2):
+            try:
+                print(f"Trying Gemini model: {model_name} (attempt {attempt + 1})...")
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(response_mime_type="application/json"),
+                )
+                return json.loads(resp.text)
+            except Exception as e:
+                last_err = e
+                print(f"Model {model_name} failed: {e}")
+                time.sleep(5)
+
+    raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 async def build_voiceover(script_text, audio_path):
     communicate = edge_tts.Communicate(script_text, voice="en-US-AndrewNeural", rate="+6%")
