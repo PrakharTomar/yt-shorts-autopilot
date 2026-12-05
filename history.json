@@ -1,4 +1,13 @@
 {
   "niche": "3D animated storytelling, dark psychology facts, cognitive biases, and fascinating business stories in 45 seconds",
-  "videos": []
+  "videos": [
+    {
+      "date": "2026-12-05",
+      "video_id": "OwZWngZuwZ0",
+      "topic": "The Decoy Effect in Popcorn Pricing",
+      "category": "business",
+      "seo_title": "The Movie Theater Popcorn Trap #Shorts",
+      "reason_chosen": "It exposes a manipulative everyday pricing trick that instantly makes viewers question every buying decision they ever made."
+    }
+  ]
 }
