@@ -1,16 +1,15 @@
+import asyncio
 import datetime
 import json
 import os
 import subprocess
-import requests
+import edge_tts
 from google import genai
 from google.genai import types
-from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
-import edge_tts
-import asyncio
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -44,11 +43,9 @@ def fetch_past_performance(yt_data, yt_analytics, history):
     if not ids:
         return recent
 
-    # 1. Public stats & engagement from YouTube Data API
     stats_resp = yt_data.videos().list(part="statistics,snippet", id=ids).execute()
     stats_map = {item["id"]: item["statistics"] for item in stats_resp.get("items", [])}
 
-    # 2. Retention metrics from YouTube Analytics API
     start_date = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
     end_date = datetime.date.today().isoformat()
     try:
@@ -65,7 +62,6 @@ def fetch_past_performance(yt_data, yt_analytics, history):
         print("Analytics API note:", e)
         analytics_rows = {}
 
-    # 3. Sample recent comments for audience questions/themes
     for v in recent:
         vid = v.get("video_id")
         if vid in stats_map:
@@ -116,14 +112,13 @@ Task:
   "reason_chosen": "1 sentence explaining why this should get high reach based on past data or niche demand",
   "hook_overlay": "3-5 WORD PUNCHY HOOK FOR SCREEN",
   "script": "Full spoken voiceover script, 85-110 words, fast-paced, no stage directions, strong hook in first sentence, clear payoff at end.",
-  "pexels_query": "2-3 word visual search query for vertical stock video",
   "seo_title": "Catchy Shorts title under 60 chars + #Shorts",
   "seo_description": "2-3 keyword-rich sentences summarizing the value + 3 relevant hashtags",
   "seo_tags": ["tag1", "tag2", "tag3", "tag4", "tag5"]
 }}
 """
     resp = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.8-flash",
         contents=prompt,
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
@@ -135,47 +130,22 @@ async def build_voiceover(script_text, audio_path):
     await communicate.save(audio_path)
 
 
-def fetch_stock_video(query, video_path):
-    headers = {"Authorization": os.environ["PEXELS_API_KEY"]}
-    url = f"https://api.pexels.com/videos/search?query={requests.utils.quote(query)}&orientation=portrait&per_page=5"
-    r = requests.get(url, headers=headers, timeout=30).json()
-    videos = r.get("videos", [])
-    if not videos:
-        fallback = "https://api.pexels.com/videos/search?query=technology+abstract&orientation=portrait&per_page=3"
-        videos = requests.get(fallback, headers=headers, timeout=30).json().get("videos", [])
-
-    # Pick an HD vertical file
-    chosen_link = None
-    for v in videos:
-        for vf in v.get("video_files", []):
-            if vf.get("width", 0) >= 720 and vf.get("file_type") == "video/mp4":
-                chosen_link = vf["link"]
-                break
-        if chosen_link:
-            break
-
-    if not chosen_link:
-        raise RuntimeError("No downloadable Pexels MP4 found.")
-
-    vid_bytes = requests.get(chosen_link, timeout=60).content
-    with open(video_path, "wb") as f:
-        f.write(vid_bytes)
-
-
-def render_short_ffmpeg(bg_video, voice_audio, hook_text, final_video):
+def render_short_ffmpeg(voice_audio, hook_text, final_video):
     safe_hook = hook_text.replace(":", "").replace("'", "").upper()
-    # Loop background video to match audio length, crop to 1080x1920, add bold top hook banner
+    # Dark navy/charcoal animated gradient background (1080x1920) with bold hook banner
     vf_filter = (
-        "scale=1080:1920:force_original_aspect_ratio=increase,"
-        "crop=1080:1920,"
-        f"drawtext=text='{safe_hook}':fontcolor=white:fontsize=58:"
+        "geq="
+        "r='clip(18+10*sin(2*PI*X/1080+T)+8*cos(2*PI*Y/1920-T),0,255)':"
+        "g='clip(24+12*sin(2*PI*Y/1920+T),0,255)':"
+        "b='clip(42+18*cos(2*PI*X/1080-T),0,255)',"
+        "format=yuv420p,"
+        f"drawtext=text='{safe_hook}':fontcolor=white:fontsize=56:"
         "box=1:boxcolor=black@0.75:boxborderw=24:"
-        "x=(w-text_w)/2:y=220"
+        "x=(w-text_w)/2:y=240"
     )
     cmd = [
         "ffmpeg", "-y",
-        "-stream_loop", "-1",
-        "-i", bg_video,
+        "-f", "lavfi", "-i", "color=c=#12182a:s=1080x1920:r=30",
         "-i", voice_audio,
         "-vf", vf_filter,
         "-c:v", "libx264", "-preset", "fast", "-crf", "23",
@@ -192,10 +162,9 @@ def upload_short(yt_data, video_path, plan):
             "title": plan["seo_title"][:95],
             "description": plan["seo_description"],
             "tags": plan["seo_tags"],
-            "categoryId": "28",  # 28 = Science & Technology; 22 = People & Blogs
+            "categoryId": "28",
         },
         "status": {
-            # Start as "unlisted" for your first 2-3 test runs, then change to "public"
             "privacyStatus": os.environ.get("UPLOAD_PRIVACY", "unlisted"),
             "selfDeclaredMadeForKids": False,
         },
@@ -218,12 +187,10 @@ def main():
     print("Generated Plan:", json.dumps(plan, indent=2))
 
     audio_path = os.path.join(OUT_DIR, "voice.mp3")
-    bg_path = os.path.join(OUT_DIR, "bg.mp4")
     final_path = os.path.join(OUT_DIR, "short.mp4")
 
     asyncio.run(build_voiceover(plan["script"], audio_path))
-    fetch_stock_video(plan["pexels_query"], bg_path)
-    render_short_ffmpeg(bg_path, audio_path, plan["hook_overlay"], final_path)
+    render_short_ffmpeg(audio_path, plan["hook_overlay"], final_path)
 
     video_id = upload_short(yt_data, final_path, plan)
     print("Uploaded Video ID:", video_id)
