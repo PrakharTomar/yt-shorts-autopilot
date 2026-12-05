@@ -166,14 +166,16 @@ def anchor_by_pauses(script: str, audio: Path, duration: float) -> list[dict] | 
 
 # ------------------------------------------------------------------ entry point
 def refine(script: str, audio: Path, service_words: list[dict], duration: float) -> tuple[list[dict], str]:
-    if os.environ.get("TIMING_METHOD", "auto") in ("auto", "whisper"):
+    mode = os.environ.get("TIMING_METHOD", "auto")
+    # Pauses between sentences are measured exactly from the audio, so they win when they line up with the script.
+    if mode in ("auto", "pauses"):
+        words = anchor_by_pauses(script, audio, duration)
+        if words:
+            return words, "pauses"
+    if mode in ("auto", "whisper"):
         heard = whisper_words(audio)
         if heard:
             words = match_to_script(script, heard, duration)
             if words:
                 return words, "whisper"
-    if os.environ.get("TIMING_METHOD", "auto") in ("auto", "pauses"):
-        words = anchor_by_pauses(script, audio, duration)
-        if words:
-            return words, "pauses"
     return service_words, "service"
