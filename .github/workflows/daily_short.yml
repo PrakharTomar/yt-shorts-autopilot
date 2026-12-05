@@ -15,6 +15,10 @@ on:
         description: 'Post even if a Short already went out today'
         type: boolean
         default: false
+      diagnose_voice:
+        description: 'Only measure voice timing accuracy (no video)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -57,7 +61,12 @@ jobs:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
         run: python -c "import os; open('token.json','w').write(os.environ['YOUTUBE_TOKEN_JSON'])"
 
+      - name: Voice timing diagnostics
+        if: ${{ inputs.diagnose_voice }}
+        run: python scripts/diagnose_voice.py
+
       - name: Make and upload today's Short
+        if: ${{ !inputs.diagnose_voice }}
         env:
           # Default: your Claude subscription through the Claude Code CLI (no API billing).
           # Set repo variable CLAUDE_BACKEND=api and secret ANTHROPIC_API_KEY to pay per token instead.
