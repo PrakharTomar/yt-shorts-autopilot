@@ -1,4 +1,6 @@
 import asyncio
+import urllib.parse
+import requests
 import datetime
 import io
 import json
@@ -167,22 +169,22 @@ def create_fallback_3d_card(path, scene_idx):
         draw.ellipse([w // 2 - r, h // 2 - r, w // 2 + r, h // 2 + r], outline=shade, width=6)
     img.save(path, "PNG")
 
-
 def generate_scene_images(client, scenes):
     image_paths = []
-    image_models = ["gemini-3.1-flash-lite-image", "gemini-3-flash-image", "gemini-2.5-flash-image"]
+    image_models = ["gemini-3.1-flash-lite-image", "gemini-3-flash-image"]
 
     for idx, scene in enumerate(scenes[:5]):
         out_img = os.path.join(OUT_DIR, f"scene_{idx}.png")
         prompt = (
             f"3D Pixar and Blender Cycles animated movie still, vertical 9:16 portrait composition, "
-            f"cinematic volumetric lighting, vibrant expressive characters, smooth subsurface scattering, "
-            f"ultra detailed 3D render, NO text, NO letters, NO watermarks: {scene['visual_prompt']}"
+            f"cinematic volumetric lighting, expressive 3D stylized characters, rich textures, "
+            f"shallow depth of field, NO text, NO letters, NO watermarks: {scene['visual_prompt']}"
         )
         saved = False
+
+        # 1. Try Nano Banana (works if AI Studio billing is enabled)
         for img_model in image_models:
             try:
-                print(f"Generating 3D scene {idx + 1}/5 with {img_model}...")
                 resp = client.models.generate_content(
                     model=img_model,
                     contents=prompt,
@@ -202,12 +204,30 @@ def generate_scene_images(client, scenes):
                     if saved:
                         break
             except Exception as e:
-                print(f"Image model {img_model} failed on scene {idx + 1}: {e}")
+                print(f"Nano Banana ({img_model}) skipped: {e}")
             if saved:
                 break
 
+        # 2. Free 3D Pixar-style render fallback (no API key or billing needed)
         if not saved:
-            print(f"Using styled fallback backdrop for scene {idx + 1}.")
+            try:
+                print(f"Generating free 3D Pixar render for scene {idx + 1}/5...")
+                encoded = urllib.parse.quote(prompt)
+                seed = int(time.time()) + idx * 17
+                url = (
+                    f"https://image.pollinations.ai/prompt/{encoded}"
+                    f"?width=1080&height=1920&model=flux&nologo=true&seed={seed}"
+                )
+                r = requests.get(url, timeout=90)
+                if r.status_code == 200 and len(r.content) > 10_000:
+                    img = Image.open(io.BytesIO(r.content)).convert("RGB")
+                    img = img.resize((1080, 1920), Image.Resampling.LANCZOS)
+                    img.save(out_img, "PNG")
+                    saved = True
+            except Exception as e:
+                print(f"Free 3D render fallback failed on scene {idx + 1}: {e}")
+
+        if not saved:
             create_fallback_3d_card(out_img, idx)
 
         image_paths.append(out_img)
