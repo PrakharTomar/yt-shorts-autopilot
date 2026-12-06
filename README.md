@@ -18,6 +18,8 @@ Claude writes each video's animation as code: HTML, CSS, SVG and canvas, timed w
 - **Captions** are karaoke-style, synced to each spoken word, and drawn by the runtime.
 - **Sound design** is synthesized with numpy, so nothing is copyrighted: a music bed per mood that ducks under the voice, plus whooshes, pops, booms and dings that Claude places on visual hits. Drop your own tracks into `music/` to use those instead of the generated bed.
 - **Self-review:** before rendering, Claude sees key frames of its own animation and fixes overlaps, empty beats and errors. If the scene still fails, a generic kinetic-type scene keeps the channel posting.
+- **Weekday series:** every day of the week is its own series (Money Monday, Mind Trick Tuesday, Wild Business Story Wednesday, Think Better Thursday, Fact or Fiction Friday, Strange Science Saturday, Story Sunday) with its own subject area, art direction, allowed formats and music moods. Edit `SERIES` in `autopilot/prompts.py` to change them.
+- **Music:** the generated bed varies daily (chord progression, key, tempo, groove, lead voice, pad sound) and the style is logged in `history.json`. Real tracks in `music/` still take priority.
 - **Variety:** each day uses a different format (story twist, myth buster, countdown, case study, pause-and-guess and so on), a different hook style and a different length. That keeps the channel clear of YouTube's "repetitive content" monetization rules and gives the learning loop real comparisons.
 
 ## The learning loop

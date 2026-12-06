@@ -19,10 +19,10 @@ Already covered (never repeat these topics or close variants):
 What has worked so far on this channel:
 {insights}
 
+Today's series is "{series_name}": {series_topic}. Stay inside that subject area so the series feels consistent.
+
 Every day must teach something genuinely NEW and USEFUL to a viewer: a fact, a trick or a mental model they can
-use in real life, correct and checkable, not clickbait or filler. Pick a different subject area from the last
-three videos (rotate across psychology, money, business stories, science, health habits, technology, history,
-everyday life hacks) while staying true to the niche.
+use in real life, correct and checkable, not clickbait or filler.
 
 Use web search to find 3 candidate topics that fit the niche and the format. Prefer:
 - a specific, concrete hook (a number, a named company, a famous experiment, an everyday object)
@@ -40,6 +40,13 @@ PLAN = """Write today's Short for {channel}.
 
 == Learning from this channel's analytics ==
 {insights}
+
+== Today's series: {series_name} ==
+Subject area: {series_topic}
+Art direction for this series (use it for visual_style and palette; keep it recognisable week to week):
+{series_look}
+Allowed moods for the music: {series_moods}
+The description's first line must be the series name "{series_name}".
 
 == Today's experiment (follow it, it is how the channel learns) ==
 - Format: {format} — {format_desc}
@@ -190,6 +197,38 @@ HOOKS = {
     "visual_mystery": "open with a strange image/situation and the line that makes viewers need the explanation",
     "question": "open with a sharp question the viewer can't help answering in their head",
 }
+
+# One series per weekday: its own subject area, allowed formats, music moods and art direction.
+# Viewers get a reason to come back on a given day, and each day looks and sounds different.
+SERIES = {
+    0: {"name": "Money Monday", "topic": "money, pricing, personal finance and how businesses make you spend",
+        "formats": ["case_study", "countdown", "myth_buster"], "moods": ["upbeat", "inspiring"],
+        "look": "clean infographic energy: gold, emerald and cream on deep navy, coins, price tags, rising charts, bold sans type, crisp flat vector shapes"},
+    1: {"name": "Mind Trick Tuesday", "topic": "cognitive biases, optical and logic illusions, puzzles that fool the brain",
+        "formats": ["experiment", "pause_and_guess", "myth_buster"], "moods": ["curious", "tense"],
+        "look": "neon puzzle-lab: electric purple, cyan and hot pink on near-black, glowing outlines, grids, playing cards, eyes and brains, glitchy reveals"},
+    2: {"name": "Wild Business Story Wednesday", "topic": "surprising true stories of companies, founders, product launches and failures",
+        "formats": ["story_twist", "case_study"], "moods": ["tense", "dark"],
+        "look": "storybook cut-paper collage: warm paper textures, torn edges, newspaper headlines, stamps, red string and polaroids, orange/teal/cream palette"},
+    3: {"name": "Think Better Thursday", "topic": "mental models, habits, decision-making and useful life hacks backed by evidence",
+        "formats": ["visual_explainer", "countdown", "pause_and_guess"], "moods": ["inspiring", "curious"],
+        "look": "blueprint whiteboard: chalk-style lines on deep blue or green board, hand-drawn arrows, diagrams building up step by step, yellow highlighter accents"},
+    4: {"name": "Fact or Fiction Friday", "topic": "popular beliefs and 'facts' tested against evidence (health, science, history, everyday life)",
+        "formats": ["myth_buster", "pause_and_guess", "countdown"], "moods": ["upbeat", "curious"],
+        "look": "game-show energy: split screens, TRUE/FALSE stamps, spinning wheels, confetti, saturated red/blue/yellow with white, chunky type"},
+    5: {"name": "Strange Science Saturday", "topic": "science, nature, the human body and technology explained through surprising everyday phenomena",
+        "formats": ["visual_explainer", "experiment", "story_twist"], "moods": ["curious", "inspiring"],
+        "look": "playful isometric lab: pastel gradients, rounded 3D-looking shapes, floating molecules and gadgets, soft shadows, mint/peach/lavender with one hot accent"},
+    6: {"name": "Story Sunday", "topic": "gripping short stories from history, psychology and human behaviour with a twist ending",
+        "formats": ["story_twist", "case_study", "experiment"], "moods": ["dark", "inspiring"],
+        "look": "cinematic noir: deep shadows, one spotlight colour (amber or crimson), silhouettes, slow push-ins, film grain, large elegant serif-like impact type"},
+}
+
+
+def series_for(date_iso: str) -> dict:
+    import datetime as _dt
+    return SERIES[_dt.date.fromisoformat(date_iso).weekday()]
+
 
 LENGTHS = {
     "short": ("20-28 seconds, 60-75 words", 68),

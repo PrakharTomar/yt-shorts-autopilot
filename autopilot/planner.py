@@ -12,6 +12,7 @@ def research(history: dict, exp: dict, insights: str) -> str:
     covered = [v.get("topic") for v in history.get("videos", []) if v.get("topic")]
     prompt = RESEARCH.format(
         niche=history.get("niche", ""), format=exp["format"], format_desc=FORMATS[exp["format"]],
+        series_name=exp["series"]["name"], series_topic=exp["series"]["topic"],
         covered=json.dumps(covered[-120:]), insights=insights,
     )
     searches = int(os.environ.get("WEB_SEARCHES", "5"))
@@ -32,6 +33,8 @@ def plan(history: dict, exp: dict, insights: str, notes: str) -> dict:
         format=exp["format"], format_desc=FORMATS[exp["format"]],
         hook=exp["hook"], hook_desc=HOOKS[exp["hook"]], length_desc=LENGTHS[exp["length"]][0],
         recent_palettes=json.dumps(recent_palettes),
+        series_name=exp["series"]["name"], series_topic=exp["series"]["topic"],
+        series_look=exp["series"]["look"], series_moods=" | ".join(exp["series"]["moods"]),
     )
     last_err = None
     for _ in range(3):
@@ -45,7 +48,8 @@ def plan(history: dict, exp: dict, insights: str, notes: str) -> dict:
             if not (0.6 * target <= words <= 1.4 * target):
                 raise ValueError(f"script is {words} words, target ~{target}")
             p.setdefault("palette", {})
-            p.setdefault("mood", "curious")
+            if p.get("mood") not in exp["series"]["moods"]:
+                p["mood"] = exp["series"]["moods"][0]
             return p
         except cc.UsageLimitError:
             raise

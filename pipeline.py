@@ -64,7 +64,7 @@ def main() -> int:
 
     exp = learning.choose_experiment(history, seed=today)
     insights = learning.insights(history)
-    print("Experiment:", exp, "\nInsights:\n" + insights)
+    print("Experiment:", {**exp, "series": exp["series"]["name"]}, "\nInsights:\n" + insights)
 
     notes = planner.research(history, exp, insights)
     (work / "research.md").write_text(notes, encoding="utf-8")
@@ -88,6 +88,7 @@ def main() -> int:
 
     record = {
         "date": today, "topic": plan["topic"], "category": plan.get("category"), "title": plan["title"],
+        "series_name": exp["series"]["name"], "music": audio.music_label(plan.get("mood", "curious"), today),
         "format": exp["format"], "hook": exp["hook"], "length": exp["length"],
         "duration": duration, "script": plan["script"], "palette": plan.get("palette"),
         "mood": plan.get("mood"), "voice": v["engine"], "scene_source": source,
