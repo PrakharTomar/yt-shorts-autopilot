@@ -169,13 +169,34 @@ def _freq(name: str, octave: int) -> float:
     return 440.0 * 2 ** ((NOTE[name] + 12 * (octave + 1) - 69) / 12)
 
 
-CHORDS = {  # mood -> progression of (root, quality)
-    "curious": [("A", "m"), ("F", ""), ("C", ""), ("G", "")],
-    "tense": [("D", "m"), ("A#", ""), ("G", "m"), ("A", "")],
-    "upbeat": [("C", ""), ("G", ""), ("A", "m"), ("F", "")],
-    "dark": [("E", "m"), ("C", ""), ("A", "m"), ("B", "m")],
-    "inspiring": [("F", ""), ("C", ""), ("G", ""), ("A", "m")],
+# Several progressions per mood; the daily seed picks one, plus a key, tempo, groove, lead voice and pad timbre,
+# so the generated bed is a different piece most days instead of one loop per mood.
+PROGRESSIONS = {  # mood -> list of progressions of (root, quality)
+    "curious": [[("A", "m"), ("F", ""), ("C", ""), ("G", "")],
+                [("D", "m"), ("A#", ""), ("F", ""), ("C", "")],
+                [("C", ""), ("A", "m"), ("D", "m"), ("G", "")]],
+    "tense": [[("D", "m"), ("A#", ""), ("G", "m"), ("A", "")],
+              [("A", "m"), ("A", "m"), ("F", ""), ("E", "")],
+              [("C", "m"), ("G#", ""), ("A#", ""), ("G", "")]],
+    "upbeat": [[("C", ""), ("G", ""), ("A", "m"), ("F", "")],
+               [("F", ""), ("A#", ""), ("C", ""), ("D", "m")],
+               [("G", ""), ("D", ""), ("E", "m"), ("C", "")]],
+    "dark": [[("E", "m"), ("C", ""), ("A", "m"), ("B", "m")],
+             [("A", "m"), ("G", ""), ("F", ""), ("E", "")],
+             [("D", "m"), ("D", "m"), ("A#", ""), ("C", "")]],
+    "inspiring": [[("F", ""), ("C", ""), ("G", ""), ("A", "m")],
+                  [("C", ""), ("G", ""), ("A", "m"), ("E", "m")],
+                  [("D", ""), ("A", ""), ("B", "m"), ("G", "")]],
 }
+CHORDS = {m: v[0] for m, v in PROGRESSIONS.items()}  # kept for older callers
+BPM_RANGE = {"curious": (88, 108), "tense": (96, 120), "upbeat": (104, 126), "dark": (76, 96), "inspiring": (90, 112)}
+GROOVES = ["steady", "halftime", "pulse", "ambient"]
+LEADS = ["arp", "pluck", "bells", "none"]
+PADS = ["warm", "glass", "soft"]
+
+
+def _transpose(root: str, semis: int) -> str:
+    return list(NOTE)[(NOTE[root] + semis) % 12]
 
 
 def _chord_freqs(root, quality, octave=3):
@@ -185,13 +206,50 @@ def _chord_freqs(root, quality, octave=3):
     return [_freq(names[(r + iv) % 12], octave + (r + iv) // 12) for iv in (0, third, 7, 12)]
 
 
-def generate_music(duration: float, mood: str = "curious", bpm: int = 96, seed: int = 0) -> np.ndarray:
-    prog = CHORDS.get(mood, CHORDS["curious"])
-    beat = 60 / bpm
+def music_plan(mood: str, seed: int) -> dict:
+    """The musical choices for one day, fully determined by mood + seed."""
+    rng = random.Random(seed)
+    progs = PROGRESSIONS.get(mood, PROGRESSIONS["curious"])
+    lo, hi = BPM_RANGE.get(mood, (90, 108))
+    return {"mood": mood, "prog": rng.randrange(len(progs)), "key": rng.randint(-4, 5), "bpm": rng.randint(lo, hi),
+            "groove": rng.choice(GROOVES), "lead": rng.choice(LEADS), "pad": rng.choice(PADS)}
+
+
+def music_label(mood: str, seed_text: str) -> str:
+    """Short description stored with each video so music style can be compared against performance later."""
+    tracks = _tracks()
+    pool = [p for p in tracks if mood.lower() in p.stem.lower()] or tracks
+    seed = _seed(seed_text)
+    if pool:
+        return "file:" + random.Random(seed).choice(pool).stem
+    pl = music_plan(mood, seed)
+    return f"gen:{pl['mood']}|p{pl['prog']}|key{pl['key']:+d}|{pl['bpm']}bpm|{pl['groove']}|{pl['lead']}|{pl['pad']}"
+
+
+def _pluck(freq: float, dur: float, decay: float = 7.0, bright: float = 0.35, bell: bool = False) -> np.ndarray:
+    t = np.arange(int(dur * SR)) / SR
+    if bell:  # inharmonic partials give a glassy bell
+        sig = sum(a * np.sin(2 * np.pi * freq * r * t) * np.exp(-t * d)
+                  for r, a, d in ((1, 1.0, decay), (2.76, 0.35, decay * 1.6), (5.4, 0.15, decay * 2.4)))
+    else:
+        sig = np.sin(2 * np.pi * freq * t) + bright * np.sin(2 * np.pi * 2 * freq * t) * np.exp(-t * 10)
+        sig = sig * np.exp(-t * decay)
+    attack = np.minimum(1, t / 0.004)
+    return sig * attack
+
+
+def generate_music(duration: float, mood: str = "curious", bpm: int | None = None, seed: int = 0) -> np.ndarray:
+    pl = music_plan(mood, seed)
+    if bpm is not None:
+        pl["bpm"] = bpm
+    prog = [(_transpose(r, pl["key"]), q) for r, q in PROGRESSIONS.get(mood, PROGRESSIONS["curious"])[pl["prog"]]]
+    beat = 60 / pl["bpm"]
     bar = beat * 4
     n = int((duration + 1) * SR)
     out = np.zeros(n)
     rng = np.random.default_rng(seed)
+    harmonics, cutoff, pad_gain = {"warm": ((1, 2, 3, 4), 1400, 0.05), "glass": ((1, 2, 4, 6), 3200, 0.035),
+                                   "soft": ((1, 2), 900, 0.07)}[pl["pad"]]
     # pad
     for b in range(int(np.ceil(duration / bar)) + 1):
         root, q = prog[b % len(prog)]
@@ -204,31 +262,61 @@ def generate_music(duration: float, mood: str = "curious", bpm: int = 96, seed: 
         for f in _chord_freqs(root, q):
             for det in (-0.12, 0.12):
                 ff = f * 2 ** (det / 12)
-                seg += sum(np.sin(2 * np.pi * ff * k * t) / k for k in (1, 2, 3, 4)) * 0.05
+                seg += sum(np.sin(2 * np.pi * ff * k * t) / k for k in harmonics) * pad_gain
         env = np.minimum(1, t / 0.6) * np.minimum(1, (bar * 1.15 - t) / 0.5)
-        seg = _lp(seg * env, 1400)
+        seg = _lp(seg * env, cutoff)
         e = min(n, s + seg_n)
         out[s:e] += seg[: e - s]
-    # bass + kick + hats
+    # bass + drums
+    groove = pl["groove"]
     for k in range(int(duration / beat) + 2):
         s = int(k * beat * SR)
         if s >= n:
             break
         root, q = prog[int(k // 4) % len(prog)]
         t = _t(beat * 0.9)
-        bass = np.tanh(np.sin(2 * np.pi * _freq(root, 1) * t) * 2.2) * np.exp(-t * 3) * 0.22
-        if k % 2 == 0:
+        bass = np.tanh(np.sin(2 * np.pi * _freq(root, 1) * t) * 2.2) * np.exp(-t * 3) * (0.14 if groove == "ambient" else 0.22)
+        kick = {"steady": k % 2 == 0, "halftime": k % 4 in (0, 2) and k % 8 != 6, "pulse": True, "ambient": False}[groove]
+        if kick:
             kf = 45 + 70 * np.exp(-t * 30)
-            bass += np.sin(2 * np.pi * np.cumsum(kf) / SR) * np.exp(-t * 9) * 0.35
+            bass += np.sin(2 * np.pi * np.cumsum(kf) / SR) * np.exp(-t * 9) * (0.22 if groove == "pulse" else 0.35)
         e = min(n, s + len(t))
         out[s:e] += bass[: e - s]
-        for half in (0, 0.5):
+        if groove == "ambient":
+            continue
+        hat_steps = (0, 0.25, 0.5, 0.75) if groove == "pulse" else ((0.5,) if groove == "halftime" else (0, 0.5))
+        for half in hat_steps:
             hs = int((k + half) * beat * SR)
             ht = _t(0.05)
             hat = np.diff(np.concatenate([[0], rng.uniform(-1, 1, len(ht))])) * np.exp(-ht * 90) * (0.05 if half else 0.03)
             he = min(n, hs + len(ht))
             if hs < n:
                 out[hs:he] += hat[: he - hs]
+    # lead voice
+    lead = pl["lead"]
+    if lead != "none":
+        lrng = random.Random(seed + 7)
+        steps_per_beat = 2 if lead == "arp" else 1
+        for k in range(int(duration / beat * steps_per_beat) + 1):
+            if lead == "bells" and k % 4 != 0 and lrng.random() < 0.6:
+                continue
+            tpos = k * beat / steps_per_beat
+            s = int(tpos * SR)
+            if s >= n:
+                break
+            root, q = prog[int(tpos // bar) % len(prog)]
+            tones = _chord_freqs(root, q, octave=4)
+            if lead == "arp":
+                f = tones[[0, 1, 2, 3, 2, 1][k % 6]]
+                note = _pluck(f, 0.35, decay=9) * 0.11
+            elif lead == "pluck":
+                f = lrng.choice(tones) * (2 if lrng.random() < 0.3 else 1)
+                note = _pluck(f, 0.7, decay=5, bright=0.5) * 0.13
+            else:
+                f = lrng.choice(tones) * 2
+                note = _pluck(f, 1.6, decay=2.2, bell=True) * 0.10
+            e = min(n, s + len(note))
+            out[s:e] += note[: e - s]
     out = out[: int(duration * SR)]
     # fade in/out
     f = int(0.4 * SR)
@@ -237,8 +325,16 @@ def generate_music(duration: float, mood: str = "curious", bpm: int = 96, seed: 
     return out / (np.max(np.abs(out)) + 1e-9)
 
 
+def _tracks() -> list[Path]:
+    return sorted(p for p in MUSIC_DIR.glob("*") if p.suffix.lower() in {".mp3", ".wav", ".m4a", ".ogg"})
+
+
+def _seed(seed_text: str) -> int:
+    return int(hashlib.md5(seed_text.encode()).hexdigest()[:8], 16)
+
+
 def pick_music(duration: float, mood: str, seed: int) -> np.ndarray:
-    tracks = sorted(p for p in MUSIC_DIR.glob("*") if p.suffix.lower() in {".mp3", ".wav", ".m4a", ".ogg"})
+    tracks = _tracks()
     tagged = [p for p in tracks if mood.lower() in p.stem.lower()]
     pool = tagged or tracks
     if pool:
@@ -257,7 +353,7 @@ def pick_music(duration: float, mood: str, seed: int) -> np.ndarray:
 def mix(voice_path: Path | None, duration: float, sfx_cues: list[dict], mood: str, out_wav: Path,
         music_level: float = 0.16, seed_text: str = "") -> Path:
     n = int(duration * SR)
-    seed = int(hashlib.md5(seed_text.encode()).hexdigest()[:8], 16)
+    seed = _seed(seed_text)
     voice = np.zeros(n)
     if voice_path:
         v = _decode(voice_path)[:n]

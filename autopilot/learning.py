@@ -12,7 +12,7 @@ import datetime as dt
 import math
 import random
 
-from .prompts import FORMATS, HOOKS, LENGTHS
+from .prompts import FORMATS, HOOKS, LENGTHS, series_for
 
 MIN_AGE_DAYS = 2
 
@@ -35,7 +35,9 @@ def score(v: dict) -> float | None:
 
 
 def scored(history: dict) -> list[tuple[float, dict]]:
-    out = [(score(v), v) for v in history.get("videos", [])]
+    # Early test uploads (unlisted, or made before experiments were tracked) would only drag the averages down.
+    out = [(score(v), v) for v in history.get("videos", [])
+           if v.get("format") and v.get("privacy", "public") == "public"]
     return [(s, v) for s, v in out if s is not None]
 
 
@@ -59,8 +61,11 @@ def choose_experiment(history: dict, seed: str) -> dict:
     rng = random.Random(seed)
     data = scored(history)
     recent = [v.get("format") for v in history.get("videos", [])[-2:]]
-    formats = [f for f in FORMATS if f not in recent] or list(FORMATS)  # never the same format 3 days running
+    series = series_for(seed)
+    allowed = [f for f in series["formats"] if f in FORMATS]
+    formats = [f for f in allowed if f not in recent] or allowed  # never the same format 3 days running
     return {
+        "series": series,
         "format": _ucb_pick(formats, "format", data, rng),
         "hook": _ucb_pick(list(HOOKS), "hook", data, rng),
         "length": _ucb_pick(list(LENGTHS), "length", data, rng, c=0.8),
@@ -74,7 +79,7 @@ def insights(history: dict) -> str:
         return (f"{len(videos)} videos posted so far, none old enough to judge yet. "
                 "Optimise for retention: strong hook, constant visual change, satisfying payoff.")
     lines = [f"{len(data)} videos with data. Score = views x retention x engagement."]
-    for key in ("format", "hook", "length", "category"):
+    for key in ("series_name", "format", "hook", "length", "category"):
         groups: dict[str, list[float]] = {}
         for s, v in data:
             groups.setdefault(str(v.get(key, "?")), []).append(s)
