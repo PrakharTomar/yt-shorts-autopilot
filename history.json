@@ -23,7 +23,7 @@
         "comments": 0
       },
       "privacy": "unlisted",
-      "metrics_updated": "2026-12-05"
+      "metrics_updated": "2026-12-06"
     },
     {
       "date": "2026-12-05",
@@ -38,7 +38,35 @@
         "comments": 0
       },
       "privacy": "unlisted",
-      "metrics_updated": "2026-12-05"
+      "metrics_updated": "2026-12-06"
+    },
+    {
+      "date": "2026-12-06",
+      "topic": "The Wason four-card selection task and why we test beliefs the wrong way",
+      "category": "psychology",
+      "title": "Fewer than 1 in 10 solve this 4-card puzzle",
+      "format": "experiment",
+      "hook": "contrarian",
+      "length": "medium",
+      "duration": 34.61,
+      "script": "Looking for proof you're right is how you get fooled. Four cards. Rule: a vowel on one side means an even number on the other. Which must you flip? Pause. The usual pick: E and 4. Fewer than 1 in 10 get it right. It's E and 7. The 4 can't break the rule. A vowel behind the 7 would. Now, a bar. If you're drinking beer, you must be over 19. Beer, Coke, 16, 22. In one study, 74% nailed it: beer and 16. Same logic. So flip the card that could prove you wrong. Still hunting for proof?",
+      "palette": {
+        "bg": "#0F1B2D",
+        "bg2": "#1B2E4A",
+        "primary": "#F2B134",
+        "accent": "#E5484D",
+        "text": "#F5F1E8"
+      },
+      "mood": "curious",
+      "voice": "edge",
+      "scene_source": "claude-reviewed",
+      "sources": [
+        "Wason & Shapiro (1971), as summarised at https://www.researchgate.net/publication/16022004_The_Effects_of_Experience_on_Performance_in_Wason's_selection_task",
+        "Griggs & Cox (1982), British Journal of Psychology 73; Cox & Griggs (1982), Memory & Cognition: https://link.springer.com/content/pdf/10.3758/BF03197653.pdf",
+        "Griggs & Cox (1983): http://esercitazionestatistica.pbworks.com/w/file/fetch/107769626/griggs_cox.pdf",
+        "Internet Encyclopedia of Philosophy, Deductive Reasoning: https://philpapers.org/archive/CRADR"
+      ],
+      "video_id": "V7S5VFG7puI"
     }
   ]
 }
