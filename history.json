@@ -68,12 +68,48 @@
       ],
       "video_id": "V7S5VFG7puI",
       "metrics": {
-        "views": 1177,
-        "likes": 10,
-        "comments": 0
+        "views": 1194,
+        "likes": 9,
+        "comments": 0,
+        "avg_view_duration": 22.0,
+        "avg_view_percentage": 65.23,
+        "shares": 0,
+        "subscribers_gained": 0
       },
       "privacy": "public",
       "metrics_updated": "2026-12-07"
+    },
+    {
+      "date": "2026-12-08",
+      "topic": "The famous Dunning-Kruger 'Mount Stupid' graph isn't in the original study",
+      "category": "psychology",
+      "title": "The Dunning-Kruger graph isn't in the study",
+      "series_name": "Mind Trick Tuesday",
+      "music": "gen:curious|p1|key+4|100bpm|halftime|none|warm",
+      "format": "myth_buster",
+      "hook": "visual_mystery",
+      "length": "short",
+      "duration": 25.71,
+      "script": "This man robbed two banks with lemon juice on his face. He thought it made him invisible. His case inspired the Dunning-Kruger study. But its famous Mount Stupid graph isn't in the paper. On one logic test, the bottom quarter averaged the 12th percentile but guessed the 62nd. Top scorers underrated themselves. No peak. No crash. A gap that grows the worse you score. Confidence is a bad mirror. Ask the man who wore the juice.",
+      "palette": {
+        "bg": "#0A0612",
+        "bg2": "#24104A",
+        "primary": "#00E5FF",
+        "accent": "#FF2E97",
+        "text": "#F4EEFF"
+      },
+      "mood": "curious",
+      "voice": "edge",
+      "scene_source": "claude-reviewed",
+      "sources": [
+        "Kruger, J. & Dunning, D. (1999). Unskilled and Unaware of It. Journal of Personality and Social Psychology, 77(6). https://holub.com/goodies/incompetence.pdf",
+        "https://archive.org/stream/kruger623101/Unskilled%20and%20Unaware%20of%20It%20How%20Difficulties%20in%20Recognizing%20One's%20Own%20Incompetence%20Lead%20to%20Inflated%20Self-Assessments_djvu.txt",
+        "https://en.wikipedia.org/wiki/Dunning%E2%80%93Kruger_effect",
+        "https://en.wikipedia.org/wiki/1995_Greater_Pittsburgh_bank_robberies",
+        "https://www.markgraban.com/but-i-wore-the-juice-dunning-kruger-effect/",
+        "https://chunks.app/blog/the-dunning-kruger-effect-explained"
+      ],
+      "video_id": "qlirOmfDuXI"
     }
   ]
 }
