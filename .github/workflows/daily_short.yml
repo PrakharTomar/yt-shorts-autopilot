@@ -2,9 +2,10 @@ name: Daily YouTube Short Autopilot
 
 on:
   schedule:
-    # 20:30 UTC = 2:00 AM IST: quiet hours, so it does not compete with daytime Claude usage.
-    # (Off the hour on purpose: GitHub delays jobs scheduled exactly on :00.)
-    - cron: '30 20 * * *'
+    # Main trigger: a Claude scheduled task dispatches this workflow at 3:00 AM IST every night,
+    # because GitHub's own schedule ran ~5.5 h late. This cron (21:30 UTC = 3:00 AM IST) is only a
+    # backup: if it fires after today's Short is up, the run sees that and stops.
+    - cron: '30 21 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
