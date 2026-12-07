@@ -104,7 +104,7 @@ def make_scene(plan: dict, data: dict, workdir: Path) -> tuple[Path, str]:
         try:
             scene = write_scene(plan, data) if attempt == 0 else _repair(plan, data, scene, attempts_errors)
         except Exception as e:
-            print("Animator call failed:", e)
+            print("Animator call failed:", e, flush=True)
             attempts_errors = [str(e)]
             if attempt == 0:
                 scene = ""
@@ -129,15 +129,19 @@ def make_scene(plan: dict, data: dict, workdir: Path) -> tuple[Path, str]:
             print("Layout check failed:", e)
             layout = []
         print(f"Layout problems found: {len(layout)}")
-        for _ in range(REVIEW_ROUNDS):
+        for rnd in range(REVIEW_ROUNDS):
             sheets = _contact_sheets(_shrink(shots))
-            answer = cc.ask(
-                REVIEW.format(times=", ".join(f"{t:.1f}s" for t in times), errors=errors or "none",
-                              layout="\n".join("- " + x for x in layout) or "none found",
-                              cap_y=CAP_Y, cap_y_end=CAP_Y_END)
-                + "\n\nYour current code:\n```html\n" + scene + "\n```",
-                system=ANIMATOR_SYSTEM, model=cc.ANIMATION_MODEL, max_tokens=32000, images=sheets,
-            )
+            try:
+                answer = cc.ask(
+                    REVIEW.format(times=", ".join(f"{t:.1f}s" for t in times), errors=errors or "none",
+                                  layout="\n".join("- " + x for x in layout) or "none found",
+                                  cap_y=CAP_Y, cap_y_end=CAP_Y_END)
+                    + "\n\nYour current code:\n```html\n" + scene + "\n```",
+                    system=ANIMATOR_SYSTEM, model=cc.ANIMATION_MODEL, max_tokens=32000, images=sheets,
+                )
+            except Exception as e:  # out of time, timeout or limit: ship the scene we already have
+                print(f"Review round {rnd + 1} skipped, keeping the current scene: {e}", flush=True)
+                break
             if "APPROVED" in answer[:200] and "```html" not in answer:
                 break
             try:

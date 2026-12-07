@@ -21,11 +21,20 @@ import traceback
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from autopilot import animator, audio, learning, planner, renderer, voice
+from autopilot import animator, audio, claude_client, learning, planner, renderer, voice
 
 ROOT = Path(__file__).resolve().parent
 HISTORY = ROOT / "history.json"
 TZ = ZoneInfo(os.environ.get("CHANNEL_TZ", "Asia/Kolkata"))
+# Whole run must finish inside this many minutes (the workflow kills the job at 110).
+BUDGET_MIN = float(os.environ.get("PIPELINE_BUDGET_MIN", "85"))
+# Time kept back after the last Claude call for render, music, upload and thumbnail.
+RESERVE_MIN = float(os.environ.get("RENDER_RESERVE_MIN", "15"))
+_T0 = time.monotonic()
+
+
+def step(name: str) -> None:
+    print(f"\n=== {name}  (+{(time.monotonic() - _T0) / 60:.1f} min, {dt.datetime.now(TZ):%H:%M} IST) ===", flush=True)
 
 
 def load_history() -> dict:
@@ -37,6 +46,7 @@ def save_history(h: dict) -> None:
 
 
 def main() -> int:
+    claude_client.start_budget(BUDGET_MIN * 60, RESERVE_MIN * 60)
     today = dt.datetime.now(TZ).date().isoformat()
     dry = os.environ.get("DRY_RUN") == "1"
     history = load_history()
@@ -62,24 +72,30 @@ def main() -> int:
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
 
+    step("Plan the experiment")
     exp = learning.choose_experiment(history, seed=today)
     insights = learning.insights(history)
     print("Experiment:", {**exp, "series": exp["series"]["name"]}, "\nInsights:\n" + insights)
 
+    step("Research (Claude + web search)")
     notes = planner.research(history, exp, insights)
     (work / "research.md").write_text(notes, encoding="utf-8")
+    step("Write the plan and script")
     plan = planner.plan(history, exp, insights, notes)
     (work / "plan.json").write_text(json.dumps(plan, indent=2), encoding="utf-8")
     print("Plan:", plan["title"], "|", plan["topic"])
 
+    step("Voice")
     v = voice.synthesize(plan["script"], work)
     duration = round(v["duration"] + 0.7, 2)  # breathing room for the last beat and the loop
     data = {"duration": duration, "words": v["words"], "sentences": voice.sentences_from_words(v["words"]),
             "palette": plan.get("palette", {})}
     (work / "timings.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
 
+    step("Animation (Claude writes, reviews, fixes)")
     page, source = animator.make_scene(plan, data, work)
     print("Scene source:", source)
+    step("Render video")
     report = renderer.render_video(page, duration, work / "silent.mp4")
     print(f"Rendered {report.frames} frames, {len(report.sfx)} sfx, errors: {report.errors[:5]}")
     audio.mix(v["audio"], duration, report.sfx, plan.get("mood", "curious"), work / "mix.wav", seed_text=today)
@@ -99,6 +115,7 @@ def main() -> int:
         return 0
 
     from autopilot import youtube
+    step("Upload to YouTube")
     video_id = youtube.upload(yt, final, plan)
     record["video_id"] = video_id
     history["videos"].append(record)
@@ -112,6 +129,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(line_buffering=True)  # show progress live in the Actions log, not all at the end
     try:
         sys.exit(main())
     except Exception:

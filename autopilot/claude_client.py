@@ -39,6 +39,38 @@ class UsageLimitError(RuntimeError):
     pass
 
 
+class BudgetExceeded(RuntimeError):
+    """Not enough of the run's time budget left to start another Claude call."""
+
+
+# Time budget for the whole run. pipeline.py calls start_budget(); every Claude call then gets a timeout
+# that cannot run past the deadline, so one slow call can never eat the whole run (Dec 7: two 25-min hangs).
+CALL_TIMEOUT = int(os.environ.get("CLAUDE_CALL_TIMEOUT", "900"))   # hard cap for one call, seconds
+MIN_CALL_SECONDS = 240                                             # don't start a call with less than this left
+_deadline: float | None = None
+
+
+def start_budget(total_seconds: float, reserve_seconds: float) -> None:
+    """Claude calls must finish `reserve_seconds` before the run's end (render + upload need that time)."""
+    global _deadline
+    _deadline = time.monotonic() + total_seconds - reserve_seconds
+
+
+def seconds_left() -> float:
+    return float("inf") if _deadline is None else _deadline - time.monotonic()
+
+
+def _call_timeout() -> int:
+    left = seconds_left()
+    if left < MIN_CALL_SECONDS:
+        raise BudgetExceeded(f"only {max(0, int(left))}s of Claude time left in this run")
+    return int(min(CALL_TIMEOUT, left))
+
+
+def _log(msg: str) -> None:
+    print(f"[claude {time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
 # ------------------------------------------------------------------ CLI backend
 _LIMIT_HINTS = ("usage limit", "limit reached", "rate limit", "limit will reset", "out of extra usage")
 _AUTH_HINTS = ("authentication error", "not signed in", "invalid api key", "oauth token", "please run /login")
@@ -54,7 +86,7 @@ def _ask_cli(prompt: str, system: str, model: str, max_tokens: int, web_search: 
     env.setdefault("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
 
     tools: list[str] = []
-    cmd = ["claude", "-p", "--model", model, "--effort", os.environ.get("CLAUDE_EFFORT", "high"), "--output-format", "text",
+    cmd = ["claude", "-p", "--model", model, "--effort", os.environ.get("CLAUDE_EFFORT", "high"), "--output-format", "json",
            "--no-session-persistence", "--disable-slash-commands"]
     with tempfile.TemporaryDirectory(prefix="byteshift_claude_") as cwd:  # empty dir: no repo files or CLAUDE.md loaded
         body = prompt
@@ -80,17 +112,24 @@ def _ask_cli(prompt: str, system: str, model: str, max_tokens: int, web_search: 
 
         last = ""
         for attempt in range(3):
+            timeout = _call_timeout()
+            t0 = time.monotonic()
+            _log(f"call start: model={model} tools={tools or 'none'} prompt={len(body)} chars timeout={timeout}s")
             try:
-                proc = subprocess.run(cmd, input=body, text=True, capture_output=True, cwd=cwd, env=env, timeout=1500)
+                proc = subprocess.run(cmd, input=body, text=True, capture_output=True, cwd=cwd, env=env, timeout=timeout)
             except subprocess.TimeoutExpired:
-                last = "timed out"
-                continue
-            out = (proc.stdout or "").strip()
+                # Never retry a timeout: the retry repeats the same expensive generation and burns plan usage.
+                _log(f"call TIMED OUT after {int(time.monotonic() - t0)}s")
+                raise TimeoutError(f"claude CLI call timed out after {timeout}s")
+            out, meta = _parse_cli_output(proc.stdout or "")
+            _log(f"call done in {int(time.monotonic() - t0)}s: exit={proc.returncode} answer={len(out)} chars {meta}")
             low = (out + " " + (proc.stderr or "")).lower()
             # only treat the text as an error message when the run failed or the reply is tiny
-            suspicious = proc.returncode != 0 or len(out) < 400
-            if suspicious and (proc.returncode != 0 or not out or any(h in low for h in _AUTH_HINTS + _LIMIT_HINTS)):
+            suspicious = proc.returncode != 0 or meta.get("is_error") or len(out) < 400
+            if suspicious and (proc.returncode != 0 or meta.get("is_error") or not out
+                               or any(h in low for h in _AUTH_HINTS + _LIMIT_HINTS)):
                 last = (out or proc.stderr or "no output")[:300]
+                _log("call failed: " + last.replace("\n", " "))
                 if any(h in low for h in _LIMIT_HINTS):
                     raise UsageLimitError("Claude plan usage limit reached: " + last)
                 if any(h in low for h in _AUTH_HINTS):
@@ -99,6 +138,27 @@ def _ask_cli(prompt: str, system: str, model: str, max_tokens: int, web_search: 
                 continue
             return out
         raise RuntimeError("claude CLI failed: " + last)
+
+
+def _parse_cli_output(stdout: str) -> tuple[str, dict]:
+    """`--output-format json` gives the answer plus token usage; fall back to plain text if it isn't JSON."""
+    try:
+        data = json.loads(stdout)
+    except (json.JSONDecodeError, ValueError):
+        return stdout.strip(), {}
+    if not isinstance(data, dict):
+        return stdout.strip(), {}
+    usage = data.get("usage") or {}
+    meta = {k: v for k, v in {
+        "is_error": data.get("is_error"),
+        "in": usage.get("input_tokens"),
+        "cache_read": usage.get("cache_read_input_tokens"),
+        "out": usage.get("output_tokens"),
+        "thinking": (usage.get("output_tokens_details") or {}).get("thinking_tokens"),
+        "stop": data.get("stop_reason") or data.get("subtype"),
+        "why": data.get("terminal_reason") if data.get("is_error") else None,
+    }.items() if v not in (None, False)}
+    return str(data.get("result") or "").strip(), meta
 
 
 # ------------------------------------------------------------------ API backend
@@ -149,8 +209,10 @@ def _ask_api(prompt: str, system: str, model: str, max_tokens: int, web_search: 
 # ------------------------------------------------------------------ public API
 def ask(prompt: str, system: str = "", model: str | None = None, max_tokens: int = 8000,
         web_search: int = 0, images: list[Path] | None = None) -> str:
-    fn = _ask_cli if backend() == "cli" else _ask_api
-    return fn(prompt, system, model or MODEL, max_tokens, web_search, images)
+    if backend() == "cli":
+        return _ask_cli(prompt, system, model or MODEL, max_tokens, web_search, images)
+    _call_timeout()  # raises BudgetExceeded when the run is out of time
+    return _ask_api(prompt, system, model or MODEL, max_tokens, web_search, images)
 
 
 def extract_json(text: str) -> dict:
@@ -165,4 +227,4 @@ def extract_html(text: str) -> str:
         return max(blocks, key=len).strip()
     if "<script" in text:
         return text[text.find("<"):].strip()
-    raise ValueError("No HTML block in Claude's answer")
+    raise ValueError(f"No HTML block in Claude's answer ({len(text)} chars, starts: {text[:160]!r})")
