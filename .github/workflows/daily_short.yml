@@ -2,9 +2,10 @@ name: Daily YouTube Short Autopilot
 
 on:
   schedule:
-    # 20:30 UTC = 2:00 AM IST: quiet hours, so it does not compete with daytime Claude usage.
-    # (Off the hour on purpose: GitHub delays jobs scheduled exactly on :00.)
-    - cron: '30 20 * * *'
+    # Main trigger: a Claude scheduled task dispatches this workflow at 3:00 AM IST every night,
+    # because GitHub's own schedule ran ~5.5 h late. This cron (21:30 UTC = 3:00 AM IST) is only a
+    # backup: if it fires after today's Short is up, the run sees that and stops.
+    - cron: '30 21 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -30,9 +31,13 @@ concurrency:
 jobs:
   build-and-upload:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Latest commit of the branch when the job starts, so a queued run sees the newest history.json
+          # and skips itself if a Short already went out today.
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
@@ -78,6 +83,9 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || '' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           FORCE: ${{ inputs.force && '1' || '0' }}
+          PYTHONUNBUFFERED: '1'
+          PIPELINE_BUDGET_MIN: '85'
+          CLAUDE_CALL_TIMEOUT: '900'
         run: python pipeline.py
 
       - name: Keep the video, plan and scene for 14 days
