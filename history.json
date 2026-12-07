@@ -23,7 +23,7 @@
         "comments": 0
       },
       "privacy": "unlisted",
-      "metrics_updated": "2026-12-06"
+      "metrics_updated": "2026-12-07"
     },
     {
       "date": "2026-12-05",
@@ -38,7 +38,7 @@
         "comments": 0
       },
       "privacy": "unlisted",
-      "metrics_updated": "2026-12-06"
+      "metrics_updated": "2026-12-07"
     },
     {
       "date": "2026-12-06",
@@ -66,7 +66,14 @@
         "Griggs & Cox (1983): http://esercitazionestatistica.pbworks.com/w/file/fetch/107769626/griggs_cox.pdf",
         "Internet Encyclopedia of Philosophy, Deductive Reasoning: https://philpapers.org/archive/CRADR"
       ],
-      "video_id": "V7S5VFG7puI"
+      "video_id": "V7S5VFG7puI",
+      "metrics": {
+        "views": 1177,
+        "likes": 10,
+        "comments": 0
+      },
+      "privacy": "public",
+      "metrics_updated": "2026-12-07"
     }
   ]
 }
