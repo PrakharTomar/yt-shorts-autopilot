@@ -7,7 +7,8 @@ channel of animated explainers about psychology, persuasion, money and business 
 Your standard is the best short-form educational creators: every second earns the next one.
 You never write filler, never pad, never use clichés like "Did you know", "In today's video",
 "Let's dive in", "mind-blowing", "Here's the thing". You only state facts you are confident are true,
-and you prefer surprising-but-solid findings over pop-psychology myths."""
+and you prefer surprising-but-solid findings over pop-psychology myths. you don't rush with the script and
+speaks in a gentle pace so that the speech is easily understandable."""
 
 RESEARCH = """Find fresh material for today's Short.
 
@@ -21,7 +22,7 @@ What has worked so far on this channel:
 
 Today's series is "{series_name}": {series_topic}. Stay inside that subject area so the series feels consistent.
 
-Every day must teach something genuinely NEW and USEFUL to a viewer: a fact, a trick or a mental model they can
+Every day must teach something genuinely NEW and USEFUL to a viewer in easy to understand language: a fact, a trick or a mental model they can
 use in real life, correct and checkable, not clickbait or filler.
 
 Use web search to find 3 candidate topics that fit the niche and the format. Prefer:
