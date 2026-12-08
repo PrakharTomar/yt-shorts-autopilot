@@ -23,7 +23,7 @@
         "comments": 0
       },
       "privacy": "unlisted",
-      "metrics_updated": "2026-12-07"
+      "metrics_updated": "2026-12-08"
     },
     {
       "date": "2026-12-05",
@@ -38,7 +38,7 @@
         "comments": 0
       },
       "privacy": "unlisted",
-      "metrics_updated": "2026-12-07"
+      "metrics_updated": "2026-12-08"
     },
     {
       "date": "2026-12-06",
@@ -68,16 +68,16 @@
       ],
       "video_id": "V7S5VFG7puI",
       "metrics": {
-        "views": 1194,
-        "likes": 9,
+        "views": 1203,
+        "likes": 10,
         "comments": 0,
         "avg_view_duration": 22.0,
-        "avg_view_percentage": 65.23,
+        "avg_view_percentage": 65.08,
         "shares": 0,
         "subscribers_gained": 0
       },
       "privacy": "public",
-      "metrics_updated": "2026-12-07"
+      "metrics_updated": "2026-12-08"
     },
     {
       "date": "2026-12-08",
@@ -109,7 +109,46 @@
         "https://www.markgraban.com/but-i-wore-the-juice-dunning-kruger-effect/",
         "https://chunks.app/blog/the-dunning-kruger-effect-explained"
       ],
-      "video_id": "qlirOmfDuXI"
+      "video_id": "qlirOmfDuXI",
+      "metrics": {
+        "views": 984,
+        "likes": 16,
+        "comments": 0
+      },
+      "privacy": "public",
+      "metrics_updated": "2026-12-08"
+    },
+    {
+      "date": "2026-12-09",
+      "topic": "J.C. Penney's Fair and Square pricing, which removed the sales and lost $985 million in one year",
+      "category": "business",
+      "title": "This store stopped faking sales and lost $985 million",
+      "series_name": "Wild Business Story Wednesday",
+      "music": "gen:tense|p1|key-4|118bpm|halftime|pluck|warm",
+      "format": "case_study",
+      "hook": "shocking_number",
+      "length": "short",
+      "duration": 28.08,
+      "script": "$985 million. That's what J.C. Penney lost in one year by being honest. In 2012, it stopped marking prices up just to mark them down. No more $40 tags slashed to $20. Promotions fell from 590 a year to 12. But store sales dropped 25%. Shoppers wanted the item, and the thrill of the deal. The CEO was pushed out, and the coupons came back. The deal was never just the price. Ignoring that cost...",
+      "palette": {
+        "bg": "#F3E6CF",
+        "bg2": "#E2CBA6",
+        "primary": "#E2662B",
+        "accent": "#1F7A7A",
+        "text": "#2A1E16"
+      },
+      "mood": "tense",
+      "voice": "edge",
+      "scene_source": "fallback",
+      "sources": [
+        "J.C. Penney FY2012 Q4 and full-year earnings release, Feb 27, 2013: https://d1io3yog0oux5.cloudfront.net/_e7ca78b41766b32f5800f29ef76149c1/jcp/news/2013-02-27_J_C_PENNEY_COMPANY_INC_REPORTS_2012_FISCAL_FOURTH__522.pdf",
+        "J.C. Penney Q1 2012 10-Q, SEC: https://www.sec.gov/Archives/edgar/data/0001166126/000116612612000051/jcp-20120428x10q.htm",
+        "Retail Dive, Was Ron Johnson right?: https://www.retaildive.com/news/was-ron-johnson-right/414481/",
+        "Chief Executive, 5 Critical Errors That Triggered Ron Johnson's Removal at JC Penney: https://chiefexecutive.net/5-critical-errors-that-triggered-ron-johnsons-removal-at-jc-penney/",
+        "CNBC, JC Penney Posts a Huge Loss: https://cnbc.com/id/100501622",
+        "JCK, J.C. Penney Lost Nearly $1 Billion in 2012: https://www.jckonline.com/editorial-article/jc-penney-lost-nearly-1-billion-in-2012/"
+      ],
+      "video_id": "aRY22YvR40M"
     }
   ]
 }
